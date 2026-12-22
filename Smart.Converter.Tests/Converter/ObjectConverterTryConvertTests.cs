@@ -211,6 +211,52 @@ public sealed class ObjectConverterTryConvertTests
         Assert.False(converter.TryConvert("1", typeof(int), out _));
     }
 
+    [Fact]
+    public void OperatorSucceeds()
+    {
+        var converter = new ObjectConverter();
+        Assert.True(converter.TryConvert(new ImplicitType { Value = 1 }, typeof(int), out var result));
+        Assert.Equal(1, result);
+        Assert.True(converter.TryConvert(new ImplicitType { Value = 2 }, typeof(int?), out result));
+        Assert.Equal(2, result);
+        Assert.True(converter.TryConvert(3, typeof(ExplicitType), out result));
+        Assert.Equal(3, Assert.IsType<ExplicitType>(result).Value);
+        Assert.True(converter.TryConvert(new InParameterImplicitType { Value = 4 }, typeof(int), out result));
+        Assert.Equal(4, result);
+    }
+
+    [Fact]
+    public void ThrowingOperatorFails()
+    {
+        var converter = new ObjectConverter();
+        Assert.False(converter.TryConvert(1L, typeof(ThrowingExplicitType), out var result));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ThrowingOperatorToNullableFails()
+    {
+        var converter = new ObjectConverter();
+        Assert.False(converter.TryConvert(1L, typeof(ThrowingExplicitType?), out var result));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ThrowingInParameterOperatorFails()
+    {
+        var converter = new ObjectConverter();
+        Assert.False(converter.TryConvert(new ThrowingExplicitType { Value = 1 }, typeof(int), out var result));
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ThrowingInParameterOperatorToNullableFails()
+    {
+        var converter = new ObjectConverter();
+        Assert.False(converter.TryConvert(new ThrowingExplicitType { Value = 1 }, typeof(int?), out var result));
+        Assert.Null(result);
+    }
+
     //--------------------------------------------------------------------------------
     // Default implementation
     //--------------------------------------------------------------------------------

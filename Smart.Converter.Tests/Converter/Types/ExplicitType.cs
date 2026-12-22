@@ -33,6 +33,8 @@ public readonly struct ThrowingExplicitType
     public int Value { get; init; }
 
     public static explicit operator ThrowingExplicitType(long value) => throw new InvalidOperationException();
+
+    public static explicit operator int(in ThrowingExplicitType value) => throw new InvalidOperationException();
 }
 #pragma warning restore CA2225
 #pragma warning restore CA1815

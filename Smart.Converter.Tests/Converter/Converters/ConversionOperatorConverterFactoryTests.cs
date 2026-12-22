@@ -146,4 +146,28 @@ public sealed class ConversionOperatorConverterFactoryTests
         Assert.Equal(0, converter.Convert<ThrowingExplicitType>(1L).Value);
         Assert.True(converter.UsedOnly<ConversionOperatorConverterFactory>());
     }
+
+    [Fact]
+    public void ConvertWithThrowingOperatorToNullableReturnsNull()
+    {
+        var converter = new TestObjectConverter();
+        Assert.Null(converter.Convert<ThrowingExplicitType?>(1L));
+        Assert.True(converter.UsedOnly<ConversionOperatorConverterFactory>());
+    }
+
+    [Fact]
+    public void ConvertWithThrowingInParameterOperatorReturnsDefault()
+    {
+        var converter = new TestObjectConverter();
+        Assert.Equal(0, converter.Convert<int>(new ThrowingExplicitType { Value = 1 }));
+        Assert.True(converter.UsedOnly<ConversionOperatorConverterFactory>());
+    }
+
+    [Fact]
+    public void ConvertWithThrowingInParameterOperatorToNullableReturnsNull()
+    {
+        var converter = new TestObjectConverter();
+        Assert.Null(converter.Convert<int?>(new ThrowingExplicitType { Value = 1 }));
+        Assert.True(converter.UsedOnly<ConversionOperatorConverterFactory>());
+    }
 }

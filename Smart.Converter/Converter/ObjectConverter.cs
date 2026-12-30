@@ -299,12 +299,18 @@ public sealed class ObjectConverter : IObjectConverter
 
     internal Func<object?, object?>? CreateElementConverter(Type sourceType, Type targetType)
     {
-        if (!IsDirect(sourceType, targetType))
+        if (IsDirect(sourceType, targetType))
         {
-            return CreateConverter(sourceType, targetType);
+            return GetConverter(sourceType, targetType)!;
         }
 
-        return GetConverter(sourceType, targetType)!;
+        if ((sourceType == typeof(string)) && targetType.IsValueType)
+        {
+            var converter = GetConverter(sourceType, targetType);
+            return converter is null ? null : CreateStringConverter(targetType, converter);
+        }
+
+        return CreateConverter(sourceType, targetType);
     }
 
     internal Func<object?, object?>? CreateTryConverter(Type sourceType, Type targetType)
@@ -391,6 +397,14 @@ public sealed class ObjectConverter : IObjectConverter
             : value.GetType() == valueType
                 ? value
                 : converter(value);
+    }
+
+    private static Func<object?, object?> CreateStringConverter(Type targetType, Func<object, object?> converter)
+    {
+        object? defaultValue = null;
+        return value => value is null
+            ? defaultValue ??= targetType.GetDefaultValue()
+            : converter(value);
     }
 
     private static Func<object?, object?> CreateDefaultConverter(Type targetType, Func<object, object?> converter)

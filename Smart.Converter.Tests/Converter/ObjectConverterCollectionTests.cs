@@ -50,6 +50,15 @@ public sealed class ObjectConverterCollectionTests
     }
 
     [Fact]
+    public void NullStringElementToDefault()
+    {
+        var converter = new ObjectConverter();
+        Assert.Equal([1, 0, 3], Assert.IsType<int[]>(converter.Convert((string?[])["1", null, "3"], typeof(int[]))));
+        Assert.Equal([1, null, 3], Assert.IsType<List<int?>>(converter.Convert((string?[])["1", null, "3"], typeof(List<int?>))));
+        Assert.Equal([DayOfWeek.Monday, DayOfWeek.Sunday], Assert.IsType<DayOfWeek[]>(converter.Convert((string?[])["Monday", null], typeof(DayOfWeek[]))));
+    }
+
+    [Fact]
     public void CollectionConstructorWithCollectionParameter()
     {
         var converter = new ObjectConverter();

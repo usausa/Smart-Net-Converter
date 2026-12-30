@@ -309,6 +309,18 @@ public sealed class ObjectConverterTryConvertTests
     }
 
     [Fact]
+    public void SameElementTypeSucceeds()
+    {
+        var converter = new ObjectConverter();
+        Assert.True(converter.TryConvert((int[])[1, 2], typeof(List<int>), out var result));
+        Assert.Equal([1, 2], Assert.IsType<List<int>>(result));
+        Assert.True(converter.TryConvert(new List<int> { 1, 2 }, typeof(int[]), out result));
+        Assert.Equal([1, 2], Assert.IsType<int[]>(result));
+        Assert.True(converter.TryConvert((int?[])[1, null], typeof(List<int?>), out result));
+        Assert.Equal([1, null], Assert.IsType<List<int?>>(result));
+    }
+
+    [Fact]
     public void NestedElementFails()
     {
         var converter = new ObjectConverter();

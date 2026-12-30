@@ -76,12 +76,18 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
             return null;
         }
 
-        var converter = CreateConverter(sourceType, targetType, objectConverter.CreateElementTryConverter);
-        if (converter is null)
+        var useElementConverter = false;
+        var converter = CreateConverter(sourceType, targetType, (sourceElementType, targetElementType) =>
         {
-            return null;
-        }
+            useElementConverter = true;
+            return objectConverter.CreateElementTryConverter(sourceElementType, targetElementType);
+        });
 
+        return (converter is not null) && useElementConverter ? CreateFailureConverter(converter) : converter;
+    }
+
+    private static Func<object, object?> CreateFailureConverter(Func<object, object?> converter)
+    {
         return source =>
         {
             try

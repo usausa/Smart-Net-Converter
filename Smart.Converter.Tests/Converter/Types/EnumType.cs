@@ -14,6 +14,53 @@ public enum Enum2Type
     Minus = -1
 }
 
+#pragma warning disable CA1028
+public enum ByteEnumType : byte
+{
+    Zero,
+    One
+}
+
+public enum SByteEnumType : sbyte
+{
+    Min = SByte.MinValue,
+    Zero = 0,
+    Max = SByte.MaxValue
+}
+
+public enum ShortEnumType : short
+{
+    Min = Int16.MinValue,
+    Zero = 0,
+    Max = Int16.MaxValue
+}
+
+public enum UShortEnumType : ushort
+{
+    Zero,
+    One
+}
+
+public enum UIntEnumType : uint
+{
+    Zero,
+    Max = UInt32.MaxValue
+}
+
+public enum LongEnumType : long
+{
+    Min = Int64.MinValue,
+    Zero = 0,
+    Max = Int64.MaxValue
+}
+
+public enum ULongEnumType : ulong
+{
+    Zero,
+    Max = UInt64.MaxValue
+}
+#pragma warning restore CA1028
+
 [Flags]
 public enum FlagsEnum1Type
 {

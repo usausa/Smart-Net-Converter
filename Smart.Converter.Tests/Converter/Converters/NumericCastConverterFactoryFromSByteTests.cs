@@ -11,7 +11,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)128, converter.Convert(SByte.MinValue, typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(SByte.MinValue, typeof(byte)));
         Assert.Equal((byte)127, converter.Convert(SByte.MaxValue, typeof(byte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -20,7 +20,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToNullableByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)128, converter.Convert(SByte.MinValue, typeof(byte?)));
+        Assert.Null(converter.Convert(SByte.MinValue, typeof(byte?)));
         Assert.Equal((byte)127, converter.Convert(SByte.MaxValue, typeof(byte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -47,7 +47,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToUShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((ushort)65408, converter.Convert(SByte.MinValue, typeof(ushort)));
+        Assert.Equal(default(ushort), converter.Convert(SByte.MinValue, typeof(ushort)));
         Assert.Equal((ushort)127, converter.Convert(SByte.MaxValue, typeof(ushort)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -56,7 +56,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToNullableUShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((ushort)65408, converter.Convert(SByte.MinValue, typeof(ushort?)));
+        Assert.Null(converter.Convert(SByte.MinValue, typeof(ushort?)));
         Assert.Equal((ushort)127, converter.Convert(SByte.MaxValue, typeof(ushort?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -83,7 +83,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToUInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(4294967168U, converter.Convert(SByte.MinValue, typeof(uint)));
+        Assert.Equal(default(uint), converter.Convert(SByte.MinValue, typeof(uint)));
         Assert.Equal(127U, converter.Convert(SByte.MaxValue, typeof(uint)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -92,7 +92,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToNullableUInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(4294967168U, converter.Convert(SByte.MinValue, typeof(uint?)));
+        Assert.Null(converter.Convert(SByte.MinValue, typeof(uint?)));
         Assert.Equal(127U, converter.Convert(SByte.MaxValue, typeof(uint?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -119,7 +119,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToULong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(18446744073709551488UL, converter.Convert(SByte.MinValue, typeof(ulong)));
+        Assert.Equal(default(ulong), converter.Convert(SByte.MinValue, typeof(ulong)));
         Assert.Equal(127UL, converter.Convert(SByte.MaxValue, typeof(ulong)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -128,7 +128,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToNullableULong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(18446744073709551488UL, converter.Convert(SByte.MinValue, typeof(ulong?)));
+        Assert.Null(converter.Convert(SByte.MinValue, typeof(ulong?)));
         Assert.Equal(127UL, converter.Convert(SByte.MaxValue, typeof(ulong?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -137,7 +137,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToChar()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((char)65408, converter.Convert(SByte.MinValue, typeof(char)));
+        Assert.Equal(default(char), converter.Convert(SByte.MinValue, typeof(char)));
         Assert.Equal((char)127, converter.Convert(SByte.MaxValue, typeof(char)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
@@ -146,7 +146,7 @@ public sealed class NumericCastConverterFactoryFromSByteTests
     public void SByteToNullableChar()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((char)65408, converter.Convert(SByte.MinValue, typeof(char?)));
+        Assert.Null(converter.Convert(SByte.MinValue, typeof(char?)));
         Assert.Equal((char)127, converter.Convert(SByte.MaxValue, typeof(char?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }

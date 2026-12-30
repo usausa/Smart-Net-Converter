@@ -1,6 +1,7 @@
 namespace Smart.Converter.Converters;
 
 using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 public sealed class EnumConverterFactory : IConverterFactory
@@ -18,11 +19,18 @@ public sealed class EnumConverterFactory : IConverterFactory
         typeof(char)
     ];
 
+    private static readonly HashSet<Type> WideningTypes =
+    [
+        typeof(float),
+        typeof(double),
+        typeof(decimal),
+        typeof(BigInteger)
+    ];
+
     private static readonly Dictionary<(Type, Type), Func<object, object?>> CastOperators = new()
     {
         // byte
         { (typeof(byte), typeof(byte)), static x => (byte)x },
-        { (typeof(byte), typeof(sbyte)), static x => (sbyte)(byte)x },
         { (typeof(byte), typeof(short)), static x => (short)(byte)x },
         { (typeof(byte), typeof(ushort)), static x => (ushort)(byte)x },
         { (typeof(byte), typeof(int)), static x => (int)(byte)x },
@@ -31,29 +39,15 @@ public sealed class EnumConverterFactory : IConverterFactory
         { (typeof(byte), typeof(ulong)), static x => (ulong)(byte)x },
         { (typeof(byte), typeof(char)), static x => (char)(byte)x },
         // sbyte
-        { (typeof(sbyte), typeof(byte)), static x => (byte)(sbyte)x },
         { (typeof(sbyte), typeof(sbyte)), static x => (sbyte)x },
         { (typeof(sbyte), typeof(short)), static x => (short)(sbyte)x },
-        { (typeof(sbyte), typeof(ushort)), static x => (ushort)(sbyte)x },
         { (typeof(sbyte), typeof(int)), static x => (int)(sbyte)x },
-        { (typeof(sbyte), typeof(uint)), static x => (uint)(sbyte)x },
         { (typeof(sbyte), typeof(long)), static x => (long)(sbyte)x },
-        { (typeof(sbyte), typeof(ulong)), static x => (ulong)(sbyte)x },
-        { (typeof(sbyte), typeof(char)), static x => (char)(sbyte)x },
         // short
-        { (typeof(short), typeof(byte)), static x => (byte)(short)x },
-        { (typeof(short), typeof(sbyte)), static x => (sbyte)(short)x },
         { (typeof(short), typeof(short)), static x => (short)x },
-        { (typeof(short), typeof(ushort)), static x => (ushort)(short)x },
         { (typeof(short), typeof(int)), static x => (int)(short)x },
-        { (typeof(short), typeof(uint)), static x => (uint)(short)x },
         { (typeof(short), typeof(long)), static x => (long)(short)x },
-        { (typeof(short), typeof(ulong)), static x => (ulong)(short)x },
-        { (typeof(short), typeof(char)), static x => (char)(short)x },
         // ushort
-        { (typeof(ushort), typeof(byte)), static x => (byte)(ushort)x },
-        { (typeof(ushort), typeof(sbyte)), static x => (sbyte)(ushort)x },
-        { (typeof(ushort), typeof(short)), static x => (short)(ushort)x },
         { (typeof(ushort), typeof(ushort)), static x => (ushort)x },
         { (typeof(ushort), typeof(int)), static x => (int)(ushort)x },
         { (typeof(ushort), typeof(uint)), static x => (uint)(ushort)x },
@@ -61,45 +55,17 @@ public sealed class EnumConverterFactory : IConverterFactory
         { (typeof(ushort), typeof(ulong)), static x => (ulong)(ushort)x },
         { (typeof(ushort), typeof(char)), static x => (char)(ushort)x },
         // int
-        { (typeof(int), typeof(byte)), static x => (byte)(int)x },
-        { (typeof(int), typeof(sbyte)), static x => (sbyte)(int)x },
-        { (typeof(int), typeof(short)), static x => (short)(int)x },
-        { (typeof(int), typeof(ushort)), static x => (ushort)(int)x },
         { (typeof(int), typeof(int)), static x => (int)x },
-        { (typeof(int), typeof(uint)), static x => (uint)(int)x },
         { (typeof(int), typeof(long)), static x => (long)(int)x },
-        { (typeof(int), typeof(ulong)), static x => (ulong)(int)x },
-        { (typeof(int), typeof(char)), static x => (char)(int)x },
         // uint
-        { (typeof(uint), typeof(byte)), static x => (byte)(uint)x },
-        { (typeof(uint), typeof(sbyte)), static x => (sbyte)(uint)x },
-        { (typeof(uint), typeof(short)), static x => (short)(uint)x },
-        { (typeof(uint), typeof(ushort)), static x => (ushort)(uint)x },
-        { (typeof(uint), typeof(int)), static x => (int)(uint)x },
         { (typeof(uint), typeof(uint)), static x => (uint)x },
         { (typeof(uint), typeof(long)), static x => (long)(uint)x },
         { (typeof(uint), typeof(ulong)), static x => (ulong)(uint)x },
-        { (typeof(uint), typeof(char)), static x => (char)(uint)x },
         // long
-        { (typeof(long), typeof(byte)), static x => (byte)(long)x },
-        { (typeof(long), typeof(sbyte)), static x => (sbyte)(long)x },
-        { (typeof(long), typeof(short)), static x => (short)(long)x },
-        { (typeof(long), typeof(ushort)), static x => (ushort)(long)x },
-        { (typeof(long), typeof(int)), static x => (int)(long)x },
-        { (typeof(long), typeof(uint)), static x => (uint)(long)x },
         { (typeof(long), typeof(long)), static x => (long)x },
         { (typeof(long), typeof(ulong)), static x => (ulong)(long)x },
-        { (typeof(long), typeof(char)), static x => (char)(long)x },
         // ulong
-        { (typeof(ulong), typeof(byte)), static x => (byte)(ulong)x },
-        { (typeof(ulong), typeof(sbyte)), static x => (sbyte)(ulong)x },
-        { (typeof(ulong), typeof(short)), static x => (short)(ulong)x },
-        { (typeof(ulong), typeof(ushort)), static x => (ushort)(ulong)x },
-        { (typeof(ulong), typeof(int)), static x => (int)(ulong)x },
-        { (typeof(ulong), typeof(uint)), static x => (uint)(ulong)x },
-        { (typeof(ulong), typeof(long)), static x => (long)(ulong)x },
-        { (typeof(ulong), typeof(ulong)), static x => (ulong)x },
-        { (typeof(ulong), typeof(char)), static x => (char)(ulong)x }
+        { (typeof(ulong), typeof(ulong)), static x => (ulong)x }
     };
 
     [RequiresDynamicCode("EnumConverterFactory uses MakeGenericType at runtime.")]
@@ -112,7 +78,7 @@ public sealed class EnumConverterFactory : IConverterFactory
         if ((sourceEnumType is not null) && (targetEnumType is not null))
         {
             // Enum to Enum
-            return source => Enum.ToObject(targetEnumType, source);
+            return CreateToEnumConverter(sourceEnumType, targetEnumType, targetType.IsNullableType() ? null : Enum.ToObject(targetEnumType, 0));
         }
 
         if (targetEnumType is not null)
@@ -135,8 +101,7 @@ public sealed class EnumConverterFactory : IConverterFactory
             // Assignable
             if (UnderlyingTypes.Contains(sourceType))
             {
-                var targetUnderlyingType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
-                return source => Enum.ToObject(targetUnderlyingType, source);
+                return CreateToEnumConverter(sourceType, targetEnumType, targetType.IsNullableType() ? null : Enum.ToObject(targetEnumType, 0));
             }
 
             return null;
@@ -175,9 +140,17 @@ public sealed class EnumConverterFactory : IConverterFactory
             }
 
             // Enum to Numeric
-            var sourceUnderlyingType = Enum.GetUnderlyingType(sourceType);
-            var targetUnderlyingType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
-            return CastOperators.GetValueOrDefault((sourceUnderlyingType, targetUnderlyingType));
+            var isNullable = targetType.IsNullableType();
+            var sourceUnderlyingType = Enum.GetUnderlyingType(sourceEnumType);
+            var targetUnderlyingType = isNullable ? Nullable.GetUnderlyingType(targetType)! : targetType;
+            if (CastOperators.TryGetValue((sourceUnderlyingType, targetUnderlyingType), out var converter))
+            {
+                return converter;
+            }
+
+            return WideningTypes.Contains(targetUnderlyingType)
+                ? context.CreateConverter(sourceUnderlyingType, targetType)
+                : NarrowingConverter.Find(sourceUnderlyingType, targetUnderlyingType)?.CreateConverter(isNullable);
         }
 
         return null;
@@ -187,10 +160,11 @@ public sealed class EnumConverterFactory : IConverterFactory
     [RequiresUnreferencedCode("EnumConverterFactory uses reflection on enum types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
+        var targetEnumType = targetType.GetEnumType();
+
         if (sourceType == typeof(string))
         {
             // String to Enum
-            var targetEnumType = targetType.GetEnumType();
             if (targetEnumType is not null)
             {
                 if (RuntimeFeature.IsDynamicCodeSupported)
@@ -200,9 +174,37 @@ public sealed class EnumConverterFactory : IConverterFactory
 
                 return source => Enum.TryParse(targetEnumType, (string)source, out var value) ? value : ConvertFailure.Value;
             }
+
+            return null;
+        }
+
+        var sourceEnumType = sourceType.GetEnumType();
+        if (targetEnumType is not null)
+        {
+            // Enum to Enum, Assignable
+            return (sourceEnumType is not null) || UnderlyingTypes.Contains(sourceType)
+                ? CreateToEnumConverter(sourceEnumType ?? sourceType, targetEnumType, ConvertFailure.Value)
+                : null;
+        }
+
+        if (sourceEnumType is not null)
+        {
+            // Enum to Numeric
+            var targetUnderlyingType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
+            return NarrowingConverter.Find(Enum.GetUnderlyingType(sourceEnumType), targetUnderlyingType)?.CreateTryConverter();
         }
 
         return null;
+    }
+
+    [RequiresDynamicCode("EnumConverterFactory uses MakeGenericType at runtime.")]
+    private static Func<object, object?> CreateToEnumConverter(Type sourceType, Type targetEnumType, object? failureValue)
+    {
+        var sourceUnderlyingType = sourceType.IsEnum ? Enum.GetUnderlyingType(sourceType) : sourceType;
+        var narrowing = NarrowingConverter.Find(sourceUnderlyingType, Enum.GetUnderlyingType(targetEnumType));
+        return narrowing is null
+            ? source => Enum.ToObject(targetEnumType, source)
+            : narrowing.CreateEnumConverter(targetEnumType, failureValue);
     }
 
     private static KeyValuePair<object, string>[]? FindAliases(Type enumType)

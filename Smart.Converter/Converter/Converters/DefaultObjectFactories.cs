@@ -23,6 +23,7 @@ public static class DefaultObjectFactories
             new EnumerableConverterFactory(),           // Enumerable
             new ValueHolderConverterFactory(),          // ValueHolder
             new ConversionOperatorConverterFactory(),   // Implicit/Explicit operator
+            new ParsableConverterFactory(),             // IParsable
             new ToStringConverterFactory(),             // ToString finally
             new ConstructorConverterFactory()           // Constructor
         ];

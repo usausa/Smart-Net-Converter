@@ -2,6 +2,7 @@ namespace Smart.Converter.Converters;
 
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.Numerics;
 
 public sealed class DateTimeConverterFactory : IConverterFactory
 {
@@ -9,167 +10,36 @@ public sealed class DateTimeConverterFactory : IConverterFactory
 
     private static readonly Dictionary<Type, Func<object, object?>> DateTimeToTickConverter = new()
     {
-        { typeof(byte), static x => (byte)((DateTime)x).Ticks },
-        { typeof(sbyte), static x => (sbyte)((DateTime)x).Ticks },
-        { typeof(short), static x => (short)((DateTime)x).Ticks },
-        { typeof(ushort), static x => (ushort)((DateTime)x).Ticks },
-        { typeof(int), static x => (int)((DateTime)x).Ticks },
-        { typeof(uint), static x => (uint)((DateTime)x).Ticks },
         { typeof(long), static x => ((DateTime)x).Ticks },
         { typeof(ulong), static x => (ulong)((DateTime)x).Ticks },
-        { typeof(char), static x => (char)((DateTime)x).Ticks },
         { typeof(double), static x => (double)((DateTime)x).Ticks },
         { typeof(float), static x => (float)((DateTime)x).Ticks },
-        { typeof(decimal), static x => (decimal)((DateTime)x).Ticks }
+        { typeof(decimal), static x => (decimal)((DateTime)x).Ticks },
+        { typeof(BigInteger), static x => new BigInteger(((DateTime)x).Ticks) }
     };
 
     private static readonly Dictionary<Type, Func<object, object?>> DateTimeOffsetToTickConverter = new()
     {
-        { typeof(byte), static x => (byte)((DateTimeOffset)x).Ticks },
-        { typeof(sbyte), static x => (sbyte)((DateTimeOffset)x).Ticks },
-        { typeof(short), static x => (short)((DateTimeOffset)x).Ticks },
-        { typeof(ushort), static x => (ushort)((DateTimeOffset)x).Ticks },
-        { typeof(int), static x => (int)((DateTimeOffset)x).Ticks },
-        { typeof(uint), static x => (uint)((DateTimeOffset)x).Ticks },
         { typeof(long), static x => ((DateTimeOffset)x).Ticks },
         { typeof(ulong), static x => (ulong)((DateTimeOffset)x).Ticks },
-        { typeof(char), static x => (char)((DateTimeOffset)x).Ticks },
         { typeof(double), static x => (double)((DateTimeOffset)x).Ticks },
         { typeof(float), static x => (float)((DateTimeOffset)x).Ticks },
-        { typeof(decimal), static x => (decimal)((DateTimeOffset)x).Ticks }
+        { typeof(decimal), static x => (decimal)((DateTimeOffset)x).Ticks },
+        { typeof(BigInteger), static x => new BigInteger(((DateTimeOffset)x).Ticks) }
     };
 
     private static readonly Dictionary<Type, Func<object, object?>> TimeSpanToTickConverter = new()
     {
-        { typeof(byte), static x => (byte)((TimeSpan)x).Ticks },
-        { typeof(sbyte), static x => (sbyte)((TimeSpan)x).Ticks },
-        { typeof(short), static x => (short)((TimeSpan)x).Ticks },
-        { typeof(ushort), static x => (ushort)((TimeSpan)x).Ticks },
-        { typeof(int), static x => (int)((TimeSpan)x).Ticks },
-        { typeof(uint), static x => (uint)((TimeSpan)x).Ticks },
         { typeof(long), static x => ((TimeSpan)x).Ticks },
-        { typeof(ulong), static x => (ulong)((TimeSpan)x).Ticks },
-        { typeof(char), static x => (char)((TimeSpan)x).Ticks },
         { typeof(double), static x => (double)((TimeSpan)x).Ticks },
         { typeof(float), static x => (float)((TimeSpan)x).Ticks },
-        { typeof(decimal), static x => (decimal)((TimeSpan)x).Ticks }
-    };
-
-    // Numeric to DateTime: new DateTime(ticks) throws for ticks outside [0, DateTime.MaxValue.Ticks].
-    // The range is pre-checked (out-of-range returns default) so the hot path avoids try/catch.
-    private static readonly Dictionary<Type, Func<object, object?>> DateTimeFromTickConverter = new()
-    {
-        { typeof(byte), static x => DateTimeFromTicks((byte)x) },
-        { typeof(sbyte), static x => DateTimeFromTicks((sbyte)x) },
-        { typeof(short), static x => DateTimeFromTicks((short)x) },
-        { typeof(ushort), static x => DateTimeFromTicks((ushort)x) },
-        { typeof(int), static x => DateTimeFromTicks((int)x) },
-        { typeof(uint), static x => DateTimeFromTicks((uint)x) },
-        { typeof(long), static x => DateTimeFromTicks((long)x) },
-        { typeof(ulong), static x => DateTimeFromTicks((long)(ulong)x) },
-        { typeof(char), static x => DateTimeFromTicks((char)x) },
-        { typeof(double), static x => DateTimeFromTicks((long)(double)x) },
-        { typeof(float), static x => DateTimeFromTicks((long)(float)x) },
-        { typeof(decimal), static x => DateTimeFromTicks((long)(decimal)x) }
-    };
-
-    private static readonly Dictionary<Type, Func<object, object?>> NullableDateTimeFromTickConverter = new()
-    {
-        { typeof(byte), static x => NullableDateTimeFromTicks((byte)x) },
-        { typeof(sbyte), static x => NullableDateTimeFromTicks((sbyte)x) },
-        { typeof(short), static x => NullableDateTimeFromTicks((short)x) },
-        { typeof(ushort), static x => NullableDateTimeFromTicks((ushort)x) },
-        { typeof(int), static x => NullableDateTimeFromTicks((int)x) },
-        { typeof(uint), static x => NullableDateTimeFromTicks((uint)x) },
-        { typeof(long), static x => NullableDateTimeFromTicks((long)x) },
-        { typeof(ulong), static x => NullableDateTimeFromTicks((long)(ulong)x) },
-        { typeof(char), static x => NullableDateTimeFromTicks((char)x) },
-        { typeof(double), static x => NullableDateTimeFromTicks((long)(double)x) },
-        { typeof(float), static x => NullableDateTimeFromTicks((long)(float)x) },
-        { typeof(decimal), static x => NullableDateTimeFromTicks((long)(decimal)x) }
-    };
-
-    private static readonly Dictionary<Type, Func<object, object?>> DateTimeOffsetFromTickConverter = new()
-    {
-        { typeof(byte), static x => DateTimeOffsetFromTicks((byte)x) },
-        { typeof(sbyte), static x => DateTimeOffsetFromTicks((sbyte)x) },
-        { typeof(short), static x => DateTimeOffsetFromTicks((short)x) },
-        { typeof(ushort), static x => DateTimeOffsetFromTicks((ushort)x) },
-        { typeof(int), static x => DateTimeOffsetFromTicks((int)x) },
-        { typeof(uint), static x => DateTimeOffsetFromTicks((uint)x) },
-        { typeof(long), static x => DateTimeOffsetFromTicks((long)x) },
-        { typeof(ulong), static x => DateTimeOffsetFromTicks((long)(ulong)x) },
-        { typeof(char), static x => DateTimeOffsetFromTicks((char)x) },
-        { typeof(double), static x => DateTimeOffsetFromTicks((long)(double)x) },
-        { typeof(float), static x => DateTimeOffsetFromTicks((long)(float)x) },
-        { typeof(decimal), static x => DateTimeOffsetFromTicks((long)(decimal)x) }
-    };
-
-    private static readonly Dictionary<Type, Func<object, object?>> NullableDateTimeOffsetFromTickConverter = new()
-    {
-        { typeof(byte), static x => NullableDateTimeOffsetFromTicks((byte)x) },
-        { typeof(sbyte), static x => NullableDateTimeOffsetFromTicks((sbyte)x) },
-        { typeof(short), static x => NullableDateTimeOffsetFromTicks((short)x) },
-        { typeof(ushort), static x => NullableDateTimeOffsetFromTicks((ushort)x) },
-        { typeof(int), static x => NullableDateTimeOffsetFromTicks((int)x) },
-        { typeof(uint), static x => NullableDateTimeOffsetFromTicks((uint)x) },
-        { typeof(long), static x => NullableDateTimeOffsetFromTicks((long)x) },
-        { typeof(ulong), static x => NullableDateTimeOffsetFromTicks((long)(ulong)x) },
-        { typeof(char), static x => NullableDateTimeOffsetFromTicks((char)x) },
-        { typeof(double), static x => NullableDateTimeOffsetFromTicks((long)(double)x) },
-        { typeof(float), static x => NullableDateTimeOffsetFromTicks((long)(float)x) },
-        { typeof(decimal), static x => NullableDateTimeOffsetFromTicks((long)(decimal)x) }
-    };
-
-    // Numeric to TimeSpan: new TimeSpan(long) accepts every long value and never throws, so the
-    // previous try/catch(ArgumentOutOfRangeException) was unreachable dead code and is removed.
-    private static readonly Dictionary<Type, Func<object, object?>> TimeSpanFromTickConverter = new()
-    {
-        { typeof(byte), static x => new TimeSpan((byte)x) },
-        { typeof(sbyte), static x => new TimeSpan((sbyte)x) },
-        { typeof(short), static x => new TimeSpan((short)x) },
-        { typeof(ushort), static x => new TimeSpan((ushort)x) },
-        { typeof(int), static x => new TimeSpan((int)x) },
-        { typeof(uint), static x => new TimeSpan((uint)x) },
-        { typeof(long), static x => new TimeSpan((long)x) },
-        { typeof(ulong), static x => new TimeSpan((long)(ulong)x) },
-        { typeof(char), static x => new TimeSpan((char)x) },
-        { typeof(double), static x => new TimeSpan((long)(double)x) },
-        { typeof(float), static x => new TimeSpan((long)(float)x) },
-        { typeof(decimal), static x => new TimeSpan((long)(decimal)x) }
-    };
-
-    private static readonly Dictionary<Type, Func<object, object?>> NullableTimeSpanFromTickConverter = new()
-    {
-        { typeof(byte), static x => new TimeSpan((byte)x) },
-        { typeof(sbyte), static x => new TimeSpan((sbyte)x) },
-        { typeof(short), static x => new TimeSpan((short)x) },
-        { typeof(ushort), static x => new TimeSpan((ushort)x) },
-        { typeof(int), static x => new TimeSpan((int)x) },
-        { typeof(uint), static x => new TimeSpan((uint)x) },
-        { typeof(long), static x => new TimeSpan((long)x) },
-        { typeof(ulong), static x => new TimeSpan((long)(ulong)x) },
-        { typeof(char), static x => new TimeSpan((char)x) },
-        { typeof(double), static x => new TimeSpan((long)(double)x) },
-        { typeof(float), static x => new TimeSpan((long)(float)x) },
-        { typeof(decimal), static x => new TimeSpan((long)(decimal)x) }
+        { typeof(decimal), static x => (decimal)((TimeSpan)x).Ticks },
+        { typeof(BigInteger), static x => new BigInteger(((TimeSpan)x).Ticks) }
     };
 
     //--------------------------------------------------------------------------------
     // Helper
     //--------------------------------------------------------------------------------
-
-    private static DateTime DateTimeFromTicks(long ticks) =>
-        (ulong)ticks <= (ulong)DateTimeMaxTicks ? new DateTime(ticks) : default;
-
-    private static DateTime? NullableDateTimeFromTicks(long ticks) =>
-        (ulong)ticks <= (ulong)DateTimeMaxTicks ? new DateTime(ticks) : default(DateTime?);
-
-    private static DateTimeOffset DateTimeOffsetFromTicks(long ticks) =>
-        ((ulong)ticks <= (ulong)DateTimeMaxTicks) && TryCreateDateTimeOffset(new DateTime(ticks), out var result) ? result : default;
-
-    private static DateTimeOffset? NullableDateTimeOffsetFromTicks(long ticks) =>
-        ((ulong)ticks <= (ulong)DateTimeMaxTicks) && TryCreateDateTimeOffset(new DateTime(ticks), out var result) ? result : default(DateTimeOffset?);
 
     private static bool TryCreateDateTimeOffset(DateTime value, out DateTimeOffset result)
     {
@@ -184,6 +54,37 @@ public sealed class DateTimeConverterFactory : IConverterFactory
         return true;
     }
 
+    private static bool TryParseDateOnly(string value, out DateOnly result)
+    {
+        if (DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out result))
+        {
+            return true;
+        }
+
+        var ret = DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.NoCurrentDateDefault, out var dateTime) &&
+                  ((dateTime.Year > 1) || (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var current) && (current == dateTime)));
+        result = ret ? DateOnly.FromDateTime(dateTime) : default;
+        return ret;
+    }
+
+    private static bool TryParseTimeOnly(string value, out TimeOnly result)
+    {
+        var ret = DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var dateTime);
+        result = TimeOnly.FromDateTime(dateTime);
+        return ret;
+    }
+
+    private static DateTime CreateDateTime(DateTimeOffset value)
+    {
+        if (value.Offset == TimeSpan.Zero)
+        {
+            return value.UtcDateTime;
+        }
+
+        var dateTime = value.DateTime;
+        return value.Offset == TimeZoneInfo.Local.GetUtcOffset(dateTime) ? DateTime.SpecifyKind(dateTime, DateTimeKind.Local) : dateTime;
+    }
+
     [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
@@ -194,7 +95,7 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             // DateTime to String
             if (targetType == typeof(string))
             {
-                return static x => ((DateTime)x).ToString(CultureInfo.InvariantCulture);
+                return static x => ((DateTime)x).ToString("O", CultureInfo.InvariantCulture);
             }
 
             var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType) : targetType;
@@ -206,8 +107,21 @@ public sealed class DateTimeConverterFactory : IConverterFactory
                 return x => TryCreateDateTimeOffset((DateTime)x, out var result) ? result : defaultValue;
             }
 
+            // DateTime to DateOnly/TimeOnly(Nullable)
+            if (underlyingTargetType == typeof(DateOnly))
+            {
+                return static x => DateOnly.FromDateTime((DateTime)x);
+            }
+
+            if (underlyingTargetType == typeof(TimeOnly))
+            {
+                return static x => TimeOnly.FromDateTime((DateTime)x);
+            }
+
             // DateTime to numeric
-            return DateTimeToTickConverter.GetValueOrDefault(underlyingTargetType!);
+            return DateTimeToTickConverter.TryGetValue(underlyingTargetType!, out var converter)
+                ? converter
+                : NarrowingConverter.Find<DateTimeTickReader, long>(underlyingTargetType!)?.CreateConverter(targetType.IsNullableType());
         }
 
         // From DateTimeOffset
@@ -216,7 +130,7 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             // DateTimeOffset to String
             if (targetType == typeof(string))
             {
-                return static x => ((DateTimeOffset)x).ToString(CultureInfo.InvariantCulture);
+                return static x => ((DateTimeOffset)x).ToString("O", CultureInfo.InvariantCulture);
             }
 
             var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType) : targetType;
@@ -224,11 +138,24 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             // DateTimeOffset to DateTime(Nullable)
             if (underlyingTargetType == typeof(DateTime))
             {
-                return static x => ((DateTimeOffset)x).DateTime;
+                return static x => CreateDateTime((DateTimeOffset)x);
+            }
+
+            // DateTimeOffset to DateOnly/TimeOnly(Nullable)
+            if (underlyingTargetType == typeof(DateOnly))
+            {
+                return static x => DateOnly.FromDateTime(((DateTimeOffset)x).DateTime);
+            }
+
+            if (underlyingTargetType == typeof(TimeOnly))
+            {
+                return static x => TimeOnly.FromDateTime(((DateTimeOffset)x).DateTime);
             }
 
             // DateTimeOffset to numeric
-            return DateTimeOffsetToTickConverter.GetValueOrDefault(underlyingTargetType!);
+            return DateTimeOffsetToTickConverter.TryGetValue(underlyingTargetType!, out var converter)
+                ? converter
+                : NarrowingConverter.Find<DateTimeOffsetTickReader, long>(underlyingTargetType!)?.CreateConverter(targetType.IsNullableType());
         }
 
         // From TimeSpan
@@ -243,7 +170,9 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
 
             // TimeSpan to numeric
-            return TimeSpanToTickConverter.GetValueOrDefault(underlyingTargetType);
+            return TimeSpanToTickConverter.TryGetValue(underlyingTargetType, out var converter)
+                ? converter
+                : NarrowingConverter.Find<TimeSpanTickReader, long>(underlyingTargetType)?.CreateConverter(targetType.IsNullableType());
         }
 
         // From string
@@ -255,7 +184,7 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             if (underlyingTargetType == typeof(DateTime))
             {
                 var defaultValue = targetType.IsNullableType() ? null : (object)default(DateTime);
-                return x => DateTime.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : defaultValue;
+                return x => DateTime.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var result) ? result : defaultValue;
             }
 
             // String to DateTimeOffset(Nullable)
@@ -263,6 +192,20 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             {
                 var defaultValue = targetType.IsNullableType() ? null : (object)default(DateTimeOffset);
                 return x => DateTimeOffset.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : defaultValue;
+            }
+
+            // String to DateOnly(Nullable)
+            if (underlyingTargetType == typeof(DateOnly))
+            {
+                var defaultValue = targetType.IsNullableType() ? null : (object)default(DateOnly);
+                return x => TryParseDateOnly((string)x, out var result) ? result : defaultValue;
+            }
+
+            // String to TimeOnly(Nullable)
+            if (underlyingTargetType == typeof(TimeOnly))
+            {
+                var defaultValue = targetType.IsNullableType() ? null : (object)default(TimeOnly);
+                return x => TryParseTimeOnly((string)x, out var result) ? result : defaultValue;
             }
 
             // String to TimeSpan(Nullable)
@@ -275,57 +218,48 @@ public sealed class DateTimeConverterFactory : IConverterFactory
             return null;
         }
 
-        // From Numeric to DateTime
-        if (targetType == typeof(DateTime))
-        {
-            return DateTimeFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        // From Numeric to DateTime?
-        if (targetType == typeof(DateTime?))
-        {
-            return NullableDateTimeFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        // From Numeric to DateTimeOffset
-        if (targetType == typeof(DateTimeOffset))
-        {
-            return DateTimeOffsetFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        // From Numeric to DateTime?
-        if (targetType == typeof(DateTimeOffset?))
-        {
-            return NullableDateTimeOffsetFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        // From Numeric to TimeSpan
-        if (targetType == typeof(TimeSpan))
-        {
-            return TimeSpanFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        // From Numeric to TimeSpan?
-        if (targetType == typeof(TimeSpan?))
-        {
-            return NullableTimeSpanFromTickConverter.GetValueOrDefault(sourceType);
-        }
-
-        return null;
+        // From Numeric to DateTime/DateTimeOffset/TimeSpan(Nullable)
+        return CreateFromTickConverter(sourceType, targetType, false);
     }
 
     [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
+        var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
+
+        // From DateTime
+        if (sourceType == typeof(DateTime))
+        {
+            // DateTime to DateTimeOffset(Nullable)
+            if (underlyingTargetType == typeof(DateTimeOffset))
+            {
+                return static x => TryCreateDateTimeOffset((DateTime)x, out var result) ? result : ConvertFailure.Value;
+            }
+
+            // DateTime to numeric
+            return NarrowingConverter.Find<DateTimeTickReader, long>(underlyingTargetType)?.CreateTryConverter();
+        }
+
+        // From DateTimeOffset
+        if (sourceType == typeof(DateTimeOffset))
+        {
+            return NarrowingConverter.Find<DateTimeOffsetTickReader, long>(underlyingTargetType)?.CreateTryConverter();
+        }
+
+        // From TimeSpan
+        if (sourceType == typeof(TimeSpan))
+        {
+            return NarrowingConverter.Find<TimeSpanTickReader, long>(underlyingTargetType)?.CreateTryConverter();
+        }
+
+        // From string
         if (sourceType == typeof(string))
         {
-            var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType) : targetType;
-
             // String to DateTime(Nullable)
             if (underlyingTargetType == typeof(DateTime))
             {
-                return static x => DateTime.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : ConvertFailure.Value;
+                return static x => DateTime.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var result) ? result : ConvertFailure.Value;
             }
 
             // String to DateTimeOffset(Nullable)
@@ -334,13 +268,185 @@ public sealed class DateTimeConverterFactory : IConverterFactory
                 return static x => DateTimeOffset.TryParse((string)x, CultureInfo.InvariantCulture, DateTimeStyles.None, out var result) ? result : ConvertFailure.Value;
             }
 
+            // String to DateOnly(Nullable)
+            if (underlyingTargetType == typeof(DateOnly))
+            {
+                return static x => TryParseDateOnly((string)x, out var result) ? result : ConvertFailure.Value;
+            }
+
+            // String to TimeOnly(Nullable)
+            if (underlyingTargetType == typeof(TimeOnly))
+            {
+                return static x => TryParseTimeOnly((string)x, out var result) ? result : ConvertFailure.Value;
+            }
+
             // String to TimeSpan(Nullable)
             if (underlyingTargetType == typeof(TimeSpan))
             {
                 return static x => TimeSpan.TryParse((string)x, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value;
             }
+
+            return null;
+        }
+
+        // From Numeric to DateTime/DateTimeOffset/TimeSpan(Nullable)
+        return CreateFromTickConverter(sourceType, targetType, true);
+    }
+
+    private static Func<object, object?>? CreateFromTickConverter(Type sourceType, Type targetType, bool useFailure)
+    {
+        if (sourceType == typeof(byte))
+        {
+            return FromTickConverter<byte>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(sbyte))
+        {
+            return FromTickConverter<sbyte>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(short))
+        {
+            return FromTickConverter<short>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(ushort))
+        {
+            return FromTickConverter<ushort>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(int))
+        {
+            return FromTickConverter<int>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(uint))
+        {
+            return FromTickConverter<uint>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(long))
+        {
+            return FromTickConverter<long>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(ulong))
+        {
+            return FromTickConverter<ulong>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(char))
+        {
+            return FromTickConverter<char>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(double))
+        {
+            return FromTickConverter<double>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(float))
+        {
+            return FromTickConverter<float>.Create(targetType, useFailure);
+        }
+
+        if (sourceType == typeof(decimal))
+        {
+            return FromTickConverter<decimal>.Create(targetType, useFailure);
         }
 
         return null;
+    }
+
+    private readonly struct DateTimeTickReader : ISourceReader<long>
+    {
+        public static long Read(object source) => ((DateTime)source).Ticks;
+    }
+
+    private readonly struct DateTimeOffsetTickReader : ISourceReader<long>
+    {
+        public static long Read(object source) => ((DateTimeOffset)source).Ticks;
+    }
+
+    private readonly struct TimeSpanTickReader : ISourceReader<long>
+    {
+        public static long Read(object source) => ((TimeSpan)source).Ticks;
+    }
+
+    private static class FromTickConverter<TSource>
+        where TSource : struct, INumber<TSource>, IMinMaxValue<TSource>
+    {
+        public static Func<object, object?>? Create(Type targetType, bool useFailure)
+        {
+            if (targetType == typeof(DateTime))
+            {
+                return useFailure
+                    ? static x => TryGetDateTime(x, out var result) ? result : ConvertFailure.Value
+                    : static x => TryGetDateTime(x, out var result) ? result : default;
+            }
+
+            if (targetType == typeof(DateTime?))
+            {
+                return useFailure
+                    ? static x => TryGetDateTime(x, out var result) ? result : ConvertFailure.Value
+                    : static x => TryGetDateTime(x, out var result) ? result : default(DateTime?);
+            }
+
+            if (targetType == typeof(DateTimeOffset))
+            {
+                return useFailure
+                    ? static x => TryGetDateTimeOffset(x, out var result) ? result : ConvertFailure.Value
+                    : static x => TryGetDateTimeOffset(x, out var result) ? result : default;
+            }
+
+            if (targetType == typeof(DateTimeOffset?))
+            {
+                return useFailure
+                    ? static x => TryGetDateTimeOffset(x, out var result) ? result : ConvertFailure.Value
+                    : static x => TryGetDateTimeOffset(x, out var result) ? result : default(DateTimeOffset?);
+            }
+
+            if (targetType == typeof(TimeSpan))
+            {
+                return useFailure
+                    ? static x => TryGetTicks(x, out var ticks) ? new TimeSpan(ticks) : ConvertFailure.Value
+                    : static x => TryGetTicks(x, out var ticks) ? new TimeSpan(ticks) : default;
+            }
+
+            if (targetType == typeof(TimeSpan?))
+            {
+                return useFailure
+                    ? static x => TryGetTicks(x, out var ticks) ? new TimeSpan(ticks) : ConvertFailure.Value
+                    : static x => TryGetTicks(x, out var ticks) ? new TimeSpan(ticks) : default(TimeSpan?);
+            }
+
+            return null;
+        }
+
+        private static bool TryGetTicks(object source, out long ticks) =>
+            NarrowingConverter.TryCast((TSource)source, out ticks);
+
+        private static bool TryGetDateTime(object source, out DateTime result)
+        {
+            if (TryGetTicks(source, out var ticks) && ((ulong)ticks <= (ulong)DateTimeMaxTicks))
+            {
+                result = new DateTime(ticks);
+                return true;
+            }
+
+            result = default;
+            return false;
+        }
+
+        private static bool TryGetDateTimeOffset(object source, out DateTimeOffset result)
+        {
+            if (TryGetDateTime(source, out var value))
+            {
+                return TryCreateDateTimeOffset(value, out result);
+            }
+
+            result = default;
+            return false;
+        }
     }
 }

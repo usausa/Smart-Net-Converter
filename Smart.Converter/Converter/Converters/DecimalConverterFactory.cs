@@ -63,6 +63,22 @@ public sealed class DecimalConverterFactory : IConverterFactory
         { (typeof(string), typeof(decimal?)), static x => Decimal.TryParse((string)x, NumberStyles.Number, CultureInfo.InvariantCulture, out var result) ? result : default(decimal?) }
     };
 
+    private static readonly Dictionary<(Type, Type), Func<object, object?>> TryConverters = new()
+    {
+        { (typeof(decimal), typeof(byte)), static x => { try { return Decimal.ToByte((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(sbyte)), static x => { try { return Decimal.ToSByte((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(short)), static x => { try { return Decimal.ToInt16((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(ushort)), static x => { try { return Decimal.ToUInt16((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(int)), static x => { try { return Decimal.ToInt32((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(uint)), static x => { try { return Decimal.ToUInt32((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(long)), static x => { try { return Decimal.ToInt64((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(ulong)), static x => { try { return Decimal.ToUInt64((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(decimal), typeof(char)), static x => { try { return (char)Decimal.ToUInt16((decimal)x); } catch (OverflowException) { return ConvertFailure.Value; } } },
+        { (typeof(double), typeof(decimal)), static x => Math.Abs((double)x) < DecimalLimit ? new decimal((double)x) : ConvertFailure.Value },
+        { (typeof(float), typeof(decimal)), static x => Math.Abs((float)x) < DecimalLimit ? new decimal((float)x) : ConvertFailure.Value },
+        { (typeof(string), typeof(decimal)), static x => Decimal.TryParse((string)x, NumberStyles.Number, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value }
+    };
+
     [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
@@ -75,12 +91,7 @@ public sealed class DecimalConverterFactory : IConverterFactory
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
-        if ((sourceType == typeof(string)) && ((targetType == typeof(decimal)) || (targetType == typeof(decimal?))))
-        {
-            return static x => Decimal.TryParse((string)x, NumberStyles.Number, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value;
-        }
-
-        return null;
+        return TryConverters.GetValueOrDefault((sourceType, targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType));
     }
 #pragma warning restore SA1501
 }

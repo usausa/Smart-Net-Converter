@@ -8,7 +8,7 @@ public sealed class NumericCastConverterFactoryFromByteTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((sbyte)0, converter.Convert(Byte.MinValue, typeof(sbyte)));
-        Assert.Equal((sbyte)-1, converter.Convert(Byte.MaxValue, typeof(sbyte)));
+        Assert.Equal(default(sbyte), converter.Convert(Byte.MaxValue, typeof(sbyte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -17,7 +17,7 @@ public sealed class NumericCastConverterFactoryFromByteTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((sbyte)0, converter.Convert(Byte.MinValue, typeof(sbyte?)));
-        Assert.Equal((sbyte)-1, converter.Convert(Byte.MaxValue, typeof(sbyte?)));
+        Assert.Null(converter.Convert(Byte.MaxValue, typeof(sbyte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 

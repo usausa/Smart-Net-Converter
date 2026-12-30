@@ -1,6 +1,7 @@
 namespace Smart.Converter.Converters;
 
 using System.Buffers;
+using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 
 internal struct ArrayBuffer<T> : IDisposable
@@ -42,6 +43,34 @@ internal struct ArrayBuffer<T> : IDisposable
         var array = new T[size];
         buffer.AsSpan(0, size).CopyTo(array);
         return array;
+    }
+
+    public readonly Stack<T> ToStack()
+    {
+        if (size == 0)
+        {
+            return new Stack<T>();
+        }
+
+        var stack = new Stack<T>(size);
+        for (var i = size - 1; i >= 0; i--)
+        {
+            stack.Push(buffer[i]);
+        }
+
+        return stack;
+    }
+
+    public readonly ConcurrentStack<T> ToConcurrentStack()
+    {
+        var stack = new ConcurrentStack<T>();
+        if (size > 0)
+        {
+            Array.Reverse(buffer, 0, size);
+            stack.PushRange(buffer, 0, size);
+        }
+
+        return stack;
     }
 
     public void Dispose()

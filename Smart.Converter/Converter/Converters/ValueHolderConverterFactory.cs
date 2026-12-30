@@ -10,6 +10,22 @@ public sealed class ValueHolderConverterFactory : IConverterFactory
     [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
+        return CreateConverter(sourceType, targetType, context.CreateConverter);
+    }
+
+    [RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType at runtime.")]
+    [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
+    Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
+    {
+        return context is ObjectConverter objectConverter
+            ? CreateConverter(sourceType, targetType, objectConverter.CreateTryConverter)
+            : null;
+    }
+
+    [RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType at runtime.")]
+    [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
+    private static Func<object, object?>? CreateConverter(Type sourceType, Type targetType, Func<Type, Type, Func<object?, object?>?> valueConverterFactory)
+    {
         var isSourceValueType = sourceType.IsValueHolderType();
         if (isSourceValueType)
         {
@@ -20,7 +36,7 @@ public sealed class ValueHolderConverterFactory : IConverterFactory
                 return ((IConverter)Activator.CreateInstance(typeof(ValueHolderConverter<>).MakeGenericType(sourceValueType))!).Convert;
             }
 
-            var converter = context.CreateConverter(sourceValueType, targetType);
+            var converter = valueConverterFactory(sourceValueType, targetType);
             if (converter != null)
             {
                 return ((IConverter)Activator.CreateInstance(typeof(ValueHolderWithConvertConverter<>).MakeGenericType(sourceValueType), converter)!).Convert;

@@ -8,7 +8,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((byte)0, converter.Convert(Char.MinValue, typeof(byte)));
-        Assert.Equal((byte)255, converter.Convert(Char.MaxValue, typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(Char.MaxValue, typeof(byte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -17,7 +17,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((byte)0, converter.Convert(Char.MinValue, typeof(byte?)));
-        Assert.Equal((byte)255, converter.Convert(Char.MaxValue, typeof(byte?)));
+        Assert.Null(converter.Convert(Char.MaxValue, typeof(byte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -26,7 +26,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((sbyte)0, converter.Convert(Char.MinValue, typeof(sbyte)));
-        Assert.Equal((sbyte)-1, converter.Convert(Char.MaxValue, typeof(sbyte)));
+        Assert.Equal(default(sbyte), converter.Convert(Char.MaxValue, typeof(sbyte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -35,7 +35,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((sbyte)0, converter.Convert(Char.MinValue, typeof(sbyte?)));
-        Assert.Equal((sbyte)-1, converter.Convert(Char.MaxValue, typeof(sbyte?)));
+        Assert.Null(converter.Convert(Char.MaxValue, typeof(sbyte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -44,7 +44,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((short)0, converter.Convert(Char.MinValue, typeof(short)));
-        Assert.Equal((short)-1, converter.Convert(Char.MaxValue, typeof(short)));
+        Assert.Equal(default(short), converter.Convert(Char.MaxValue, typeof(short)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -53,7 +53,7 @@ public sealed class NumericCastConverterFactoryFromCharTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal((short)0, converter.Convert(Char.MinValue, typeof(short?)));
-        Assert.Equal((short)-1, converter.Convert(Char.MaxValue, typeof(short?)));
+        Assert.Null(converter.Convert(Char.MaxValue, typeof(short?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 

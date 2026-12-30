@@ -1,18 +1,22 @@
 namespace Smart.Converter.Converters;
 
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 
 public sealed partial class EnumerableConverterFactory : IConverterFactory
 {
+    private const int DefaultStackBufferSize = 64;
+
     private enum SourceEnumerableType
     {
         Nothing,
         Array,
         Enumerable,
         Collection,
-        List
+        List,
+        Stack
     }
 
     private interface IEnumerableConverterProvider
@@ -58,11 +62,46 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
     [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
+        return CreateConverter(sourceType, targetType, context.CreateConverter);
+    }
+
+    [RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType at runtime.")]
+    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
+    Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
+    {
+        if (context is not ObjectConverter objectConverter)
+        {
+            return null;
+        }
+
+        var converter = CreateConverter(sourceType, targetType, objectConverter.CreateElementTryConverter);
+        if (converter is null)
+        {
+            return null;
+        }
+
+        return source =>
+        {
+            try
+            {
+                return converter(source);
+            }
+            catch (ConvertFailureException)
+            {
+                return ConvertFailure.Value;
+            }
+        };
+    }
+
+    [RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType at runtime.")]
+    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
+    private static Func<object, object?>? CreateConverter(Type sourceType, Type targetType, Func<Type, Type, Func<object?, object?>?> elementConverterFactory)
+    {
         // To Array
-        if (targetType.IsArray)
+        if (targetType.IsSZArray)
         {
             var targetElementType = targetType.GetElementType()!;
-            var sourceElementType = ResolveEnumerableType(sourceType, out var enumerableType);
+            var sourceElementType = ResolveEnumerableType(sourceType, targetElementType, out var enumerableType);
             if (sourceElementType is not null)
             {
                 if (sourceElementType == targetElementType)
@@ -72,7 +111,7 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
                         SameTypeArrayProvider.Default.GetConverterType(enumerableType).MakeGenericType(targetElementType))!).Convert;
                 }
 
-                var converter = context.CreateConverter(sourceElementType, targetElementType);
+                var converter = elementConverterFactory(sourceElementType, targetElementType);
                 if (converter is not null)
                 {
                     // IE<T1> to T2[]
@@ -90,7 +129,7 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
             Providers.TryGetValue(targetType.GetGenericTypeDefinition(), out var providerPair))
         {
             var targetElementType = targetType.GenericTypeArguments[0];
-            var sourceElementType = ResolveEnumerableType(sourceType, out var enumerableType);
+            var sourceElementType = ResolveEnumerableType(sourceType, targetElementType, out var enumerableType);
             if (sourceElementType is not null)
             {
                 if (sourceElementType == targetElementType)
@@ -100,7 +139,7 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
                         providerPair.SameTypeProvider.GetConverterType(enumerableType).MakeGenericType(targetElementType))!).Convert;
                 }
 
-                var converter = context.CreateConverter(sourceElementType, targetElementType);
+                var converter = elementConverterFactory(sourceElementType, targetElementType);
                 if (converter is not null)
                 {
                     // IE<T1> to IE<T2>
@@ -119,9 +158,15 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
     //--------------------------------------------------------------------------------
 
     [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
-    private static Type? ResolveEnumerableType(Type type, out SourceEnumerableType sourceEnumerableType)
+    private static Type? ResolveEnumerableType(Type type, Type targetElementType, out SourceEnumerableType sourceEnumerableType)
     {
-        if (type.IsArray)
+        if ((type == typeof(string)) && (targetElementType != typeof(char)) && (targetElementType != typeof(char?)))
+        {
+            sourceEnumerableType = SourceEnumerableType.Nothing;
+            return null;
+        }
+
+        if (type.IsSZArray)
         {
             sourceEnumerableType = SourceEnumerableType.Array;
             return type.GetElementType();
@@ -150,11 +195,28 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
         interfaceType = interfaceTypes.FirstOrDefault(static t => t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(IEnumerable<>)));
         if (interfaceType is not null)
         {
-            sourceEnumerableType = SourceEnumerableType.Enumerable;
+            sourceEnumerableType = IsStackType(type) ? SourceEnumerableType.Stack : SourceEnumerableType.Enumerable;
             return interfaceType.GenericTypeArguments[0];
         }
 
         sourceEnumerableType = SourceEnumerableType.Nothing;
         return null;
     }
+
+    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
+    private static bool IsStackType(Type type)
+    {
+        for (var baseType = type; baseType is not null; baseType = baseType.BaseType)
+        {
+            if (baseType.IsGenericType &&
+                ((baseType.GetGenericTypeDefinition() == typeof(Stack<>)) || (baseType.GetGenericTypeDefinition() == typeof(ConcurrentStack<>))))
+            {
+                return true;
+            }
+        }
+
+        return type.GetInterfaces().Any(static t => t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(IImmutableStack<>)));
+    }
+
+    private static int GetStackCount<T>(object source) => source is Stack<T> stack ? stack.Count : DefaultStackBufferSize;
 }

@@ -38,3 +38,22 @@ public readonly struct ThrowingExplicitType
 }
 #pragma warning restore CA2225
 #pragma warning restore CA1815
+
+#pragma warning disable CA1815
+#pragma warning disable CA2225
+public readonly struct MixedOperatorType
+{
+    public int Value { get; init; }
+
+    public static explicit operator int(MixedOperatorType value) => value.Value + 1;
+
+    public static explicit operator checked int(MixedOperatorType value) => value.Value + 2;
+
+    public static explicit operator int?(MixedOperatorType value) => value.Value + 3;
+
+    public static implicit operator long?(MixedOperatorType value) => value.Value + 4;
+
+    public static explicit operator long(MixedOperatorType value) => value.Value + 5;
+}
+#pragma warning restore CA2225
+#pragma warning restore CA1815

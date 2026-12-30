@@ -1,6 +1,7 @@
 namespace Smart.Converter;
 
 using Smart.Converter.Converters;
+using Smart.Converter.Types;
 
 public sealed class ObjectConverterConcurrencyTests
 {
@@ -15,6 +16,44 @@ public sealed class ObjectConverterConcurrencyTests
     {
         RunConcurrently(static c => c.SetFactories(DefaultObjectFactories.Create()), assertValue: false);
     }
+
+    [Fact]
+    public async Task ConvertConcurrentlyWithSetFactoriesDoesNotKeepOldConverter()
+    {
+        const int workerCount = 4;
+        const int iterations = 3_000;
+        var converter = new ObjectConverter(CreateFactories(0));
+        using var cts = new CancellationTokenSource();
+        var token = cts.Token;
+        var workers = Enumerable.Range(0, workerCount).Select(_ => Task.Run(
+            () =>
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    converter.Convert<ConstructorStructType?>("x");
+                }
+            },
+            CancellationToken.None)).ToArray();
+
+        var mismatch = 0;
+        for (var i = 1; i <= iterations; i++)
+        {
+            converter.TryConvert("x", typeof(ConstructorStructType), out _);
+            converter.SetFactories(CreateFactories(i));
+            if (converter.Convert<ConstructorStructType?>("x")?.Value != i)
+            {
+                mismatch++;
+            }
+        }
+
+        await cts.CancelAsync();
+        await Task.WhenAll(workers);
+
+        Assert.Equal(0, mismatch);
+    }
+
+    private static IEnumerable<IConverterFactory> CreateFactories(int value) =>
+        [new ConstructorConverterFactory(), new CallbackConverterFactory(value, null)];
 
     private static void RunConcurrently(Action<ObjectConverter> mutate, bool assertValue)
     {

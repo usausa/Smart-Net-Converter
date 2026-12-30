@@ -9,7 +9,11 @@ public sealed partial class EnumerableConverterFactory
 
         public Type GetConverterType(SourceEnumerableType sourceEnumerableType)
         {
-            return typeof(SameTypeStackFromEnumerableConverter<>);
+            return sourceEnumerableType switch
+            {
+                SourceEnumerableType.Stack => typeof(SameTypeStackFromStackConverter<>),
+                _ => typeof(SameTypeStackFromEnumerableConverter<>)
+            };
         }
     }
 #pragma warning restore CA1812
@@ -26,6 +30,7 @@ public sealed partial class EnumerableConverterFactory
                 SourceEnumerableType.Array => typeof(OtherTypeStackFromArrayConverter<,>),
                 SourceEnumerableType.List => typeof(OtherTypeStackFromListConverter<,>),
                 SourceEnumerableType.Collection => typeof(OtherTypeStackFromCollectionConverter<,>),
+                SourceEnumerableType.Stack => typeof(OtherTypeStackFromStackConverter<,>),
                 _ => typeof(OtherTypeStackFromEnumerableConverter<,>)
             };
         }
@@ -42,6 +47,29 @@ public sealed partial class EnumerableConverterFactory
         public object Convert(object source)
         {
             return new Stack<TDestination>((IEnumerable<TDestination>)source);
+        }
+    }
+#pragma warning restore CA1812
+
+#pragma warning disable CA1812
+    private sealed class SameTypeStackFromStackConverter<TDestination> : IConverter
+    {
+        public object Convert(object source)
+        {
+            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TDestination>(source));
+            try
+            {
+                foreach (var value in (IEnumerable<TDestination>)source)
+                {
+                    buffer.Add(value);
+                }
+
+                return buffer.ToStack();
+            }
+            finally
+            {
+                buffer.Dispose();
+            }
         }
     }
 #pragma warning restore CA1812
@@ -120,6 +148,36 @@ public sealed partial class EnumerableConverterFactory
             }
 
             return collection;
+        }
+    }
+#pragma warning restore CA1812
+
+#pragma warning disable CA1812
+    private sealed class OtherTypeStackFromStackConverter<TSource, TDestination> : IConverter
+    {
+        private readonly Func<object, object?> converter;
+
+        public OtherTypeStackFromStackConverter(Func<object, object?> converter)
+        {
+            this.converter = converter;
+        }
+
+        public object Convert(object source)
+        {
+            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TSource>(source));
+            try
+            {
+                foreach (var value in (IEnumerable<TSource>)source)
+                {
+                    buffer.Add(ConvertValue<TSource, TDestination>(converter, value));
+                }
+
+                return buffer.ToStack();
+            }
+            finally
+            {
+                buffer.Dispose();
+            }
         }
     }
 #pragma warning restore CA1812

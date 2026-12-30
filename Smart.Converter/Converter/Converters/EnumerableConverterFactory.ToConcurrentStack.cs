@@ -10,7 +10,11 @@ public sealed partial class EnumerableConverterFactory
 
         public Type GetConverterType(SourceEnumerableType sourceEnumerableType)
         {
-            return typeof(SameTypeConcurrentStackFromEnumerableConverter<>);
+            return sourceEnumerableType switch
+            {
+                SourceEnumerableType.Stack => typeof(SameTypeConcurrentStackFromStackConverter<>),
+                _ => typeof(SameTypeConcurrentStackFromEnumerableConverter<>)
+            };
         }
     }
 
@@ -25,6 +29,7 @@ public sealed partial class EnumerableConverterFactory
                 SourceEnumerableType.Array => typeof(OtherTypeConcurrentStackFromArrayConverter<,>),
                 SourceEnumerableType.List => typeof(OtherTypeConcurrentStackFromListConverter<,>),
                 SourceEnumerableType.Collection => typeof(OtherTypeConcurrentStackFromCollectionConverter<,>),
+                SourceEnumerableType.Stack => typeof(OtherTypeConcurrentStackFromStackConverter<,>),
                 _ => typeof(OtherTypeConcurrentStackFromEnumerableConverter<,>)
             };
         }
@@ -40,6 +45,29 @@ public sealed partial class EnumerableConverterFactory
         public object Convert(object source)
         {
             return new ConcurrentStack<TDestination>((IEnumerable<TDestination>)source);
+        }
+    }
+#pragma warning restore CA1812
+
+#pragma warning disable CA1812
+    private sealed class SameTypeConcurrentStackFromStackConverter<TDestination> : IConverter
+    {
+        public object Convert(object source)
+        {
+            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TDestination>(source));
+            try
+            {
+                foreach (var value in (IEnumerable<TDestination>)source)
+                {
+                    buffer.Add(value);
+                }
+
+                return buffer.ToConcurrentStack();
+            }
+            finally
+            {
+                buffer.Dispose();
+            }
         }
     }
 #pragma warning restore CA1812
@@ -112,6 +140,36 @@ public sealed partial class EnumerableConverterFactory
         public object Convert(object source)
         {
             return new ConcurrentStack<TDestination>(new EnumerableConvertEnumerable<TSource, TDestination>((IEnumerable<TSource>)source, converter));
+        }
+    }
+#pragma warning restore CA1812
+
+#pragma warning disable CA1812
+    private sealed class OtherTypeConcurrentStackFromStackConverter<TSource, TDestination> : IConverter
+    {
+        private readonly Func<object, object?> converter;
+
+        public OtherTypeConcurrentStackFromStackConverter(Func<object, object?> converter)
+        {
+            this.converter = converter;
+        }
+
+        public object Convert(object source)
+        {
+            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TSource>(source));
+            try
+            {
+                foreach (var value in (IEnumerable<TSource>)source)
+                {
+                    buffer.Add(ConvertValue<TSource, TDestination>(converter, value));
+                }
+
+                return buffer.ToConcurrentStack();
+            }
+            finally
+            {
+                buffer.Dispose();
+            }
         }
     }
 #pragma warning restore CA1812

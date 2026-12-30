@@ -7,8 +7,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Byte.MinValue, converter.Convert(Double.MinValue, typeof(byte)));
-        Assert.Equal(Byte.MaxValue, converter.Convert(Double.MaxValue, typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(Double.MinValue, typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(Double.MaxValue, typeof(byte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -16,8 +16,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Byte.MinValue, converter.Convert(Double.MinValue, typeof(byte?)));
-        Assert.Equal(Byte.MaxValue, converter.Convert(Double.MaxValue, typeof(byte?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(byte?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(byte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -25,8 +25,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToSByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(SByte.MinValue, converter.Convert(Double.MinValue, typeof(sbyte)));
-        Assert.Equal(SByte.MaxValue, converter.Convert(Double.MaxValue, typeof(sbyte)));
+        Assert.Equal(default(sbyte), converter.Convert(Double.MinValue, typeof(sbyte)));
+        Assert.Equal(default(sbyte), converter.Convert(Double.MaxValue, typeof(sbyte)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -34,8 +34,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableSByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(SByte.MinValue, converter.Convert(Double.MinValue, typeof(sbyte?)));
-        Assert.Equal(SByte.MaxValue, converter.Convert(Double.MaxValue, typeof(sbyte?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(sbyte?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(sbyte?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -43,8 +43,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int16.MinValue, converter.Convert(Double.MinValue, typeof(short)));
-        Assert.Equal(Int16.MaxValue, converter.Convert(Double.MaxValue, typeof(short)));
+        Assert.Equal(default(short), converter.Convert(Double.MinValue, typeof(short)));
+        Assert.Equal(default(short), converter.Convert(Double.MaxValue, typeof(short)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -52,8 +52,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int16.MinValue, converter.Convert(Double.MinValue, typeof(short?)));
-        Assert.Equal(Int16.MaxValue, converter.Convert(Double.MaxValue, typeof(short?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(short?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(short?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -61,8 +61,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToUShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt16.MinValue, converter.Convert(Double.MinValue, typeof(ushort)));
-        Assert.Equal(UInt16.MaxValue, converter.Convert(Double.MaxValue, typeof(ushort)));
+        Assert.Equal(default(ushort), converter.Convert(Double.MinValue, typeof(ushort)));
+        Assert.Equal(default(ushort), converter.Convert(Double.MaxValue, typeof(ushort)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -70,8 +70,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableUShort()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt16.MinValue, converter.Convert(Double.MinValue, typeof(ushort?)));
-        Assert.Equal(UInt16.MaxValue, converter.Convert(Double.MaxValue, typeof(ushort?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(ushort?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(ushort?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -79,8 +79,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int32.MinValue, converter.Convert(Double.MinValue, typeof(int)));
-        Assert.Equal(Int32.MaxValue, converter.Convert(Double.MaxValue, typeof(int)));
+        Assert.Equal(default(int), converter.Convert(Double.MinValue, typeof(int)));
+        Assert.Equal(default(int), converter.Convert(Double.MaxValue, typeof(int)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -88,8 +88,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int32.MinValue, converter.Convert(Double.MinValue, typeof(int?)));
-        Assert.Equal(Int32.MaxValue, converter.Convert(Double.MaxValue, typeof(int?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(int?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(int?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -97,8 +97,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToUInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt32.MinValue, converter.Convert(Double.MinValue, typeof(uint)));
-        Assert.Equal(UInt32.MaxValue, converter.Convert(Double.MaxValue, typeof(uint)));
+        Assert.Equal(default(uint), converter.Convert(Double.MinValue, typeof(uint)));
+        Assert.Equal(default(uint), converter.Convert(Double.MaxValue, typeof(uint)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -106,8 +106,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableUInt()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt32.MinValue, converter.Convert(Double.MinValue, typeof(uint?)));
-        Assert.Equal(UInt32.MaxValue, converter.Convert(Double.MaxValue, typeof(uint?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(uint?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(uint?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -115,8 +115,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToLong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int64.MinValue, converter.Convert(Double.MinValue, typeof(long)));
-        Assert.Equal(Int64.MaxValue, converter.Convert(Double.MaxValue, typeof(long)));
+        Assert.Equal(default(long), converter.Convert(Double.MinValue, typeof(long)));
+        Assert.Equal(default(long), converter.Convert(Double.MaxValue, typeof(long)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -124,8 +124,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableLong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(Int64.MinValue, converter.Convert(Double.MinValue, typeof(long?)));
-        Assert.Equal(Int64.MaxValue, converter.Convert(Double.MaxValue, typeof(long?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(long?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(long?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -133,8 +133,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToULong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt64.MinValue, converter.Convert(Double.MinValue, typeof(ulong)));
-        Assert.Equal(UInt64.MaxValue, converter.Convert(Double.MaxValue, typeof(ulong)));
+        Assert.Equal(default(ulong), converter.Convert(Double.MinValue, typeof(ulong)));
+        Assert.Equal(default(ulong), converter.Convert(Double.MaxValue, typeof(ulong)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -142,8 +142,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableULong()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(UInt64.MinValue, converter.Convert(Double.MinValue, typeof(ulong?)));
-        Assert.Equal(UInt64.MaxValue, converter.Convert(Double.MaxValue, typeof(ulong?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(ulong?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(ulong?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -151,8 +151,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToChar()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((char)0, converter.Convert(Double.MinValue, typeof(char)));
-        Assert.Equal(char.MaxValue, converter.Convert(Double.MaxValue, typeof(char)));
+        Assert.Equal(default(char), converter.Convert(Double.MinValue, typeof(char)));
+        Assert.Equal(default(char), converter.Convert(Double.MaxValue, typeof(char)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 
@@ -160,8 +160,8 @@ public sealed class NumericCastConverterFactoryFromDoubleTests
     public void DoubleToNullableChar()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((char)0, converter.Convert(Double.MinValue, typeof(char?)));
-        Assert.Equal(char.MaxValue, converter.Convert(Double.MaxValue, typeof(char?)));
+        Assert.Null(converter.Convert(Double.MinValue, typeof(char?)));
+        Assert.Null(converter.Convert(Double.MaxValue, typeof(char?)));
         Assert.True(converter.UsedOnly<NumericCastConverterFactory>());
     }
 

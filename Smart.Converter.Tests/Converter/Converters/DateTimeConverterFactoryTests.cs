@@ -1,6 +1,6 @@
 namespace Smart.Converter.Converters;
 
-using System.Globalization;
+using System.Numerics;
 
 using Smart.Converter.Types;
 
@@ -15,7 +15,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeToString()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(new DateTime(2000, 1, 1).ToString(CultureInfo.InvariantCulture), converter.Convert(new DateTime(2000, 1, 1), typeof(string)));
+        Assert.Equal("2000-01-01T00:00:00.0000000", converter.Convert(new DateTime(2000, 1, 1), typeof(string)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -57,7 +57,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeToByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new DateTime(2000, 1, 1).Ticks, converter.Convert(new DateTime(2000, 1, 1), typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(new DateTime(2000, 1, 1), typeof(byte)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -65,7 +65,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeToNullableByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new DateTime(2000, 1, 1).Ticks, converter.Convert(new DateTime(2000, 1, 1), typeof(byte?)));
+        Assert.Null(converter.Convert(new DateTime(2000, 1, 1), typeof(byte?)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -144,7 +144,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeOffsetToString()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal(new DateTimeOffset(new DateTime(2000, 1, 1)).ToString(CultureInfo.InvariantCulture), converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1)), typeof(string)));
+        Assert.Equal("2000-01-01T00:00:00.0000000+09:00", converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1), TimeSpan.FromHours(9)), typeof(string)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -184,7 +184,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeOffsetToByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new DateTimeOffset(new DateTime(2000, 1, 1)).Ticks, converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1)), typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1)), typeof(byte)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -192,7 +192,7 @@ public sealed class DateTimeConverterFactoryTests
     public void DateTimeOffsetToNullableByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new DateTimeOffset(new DateTime(2000, 1, 1)).Ticks, converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1)), typeof(byte?)));
+        Assert.Null(converter.Convert(new DateTimeOffset(new DateTime(2000, 1, 1)), typeof(byte?)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -294,7 +294,7 @@ public sealed class DateTimeConverterFactoryTests
     public void TimeSpanToByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new TimeSpan(0, 0, 1).Ticks, converter.Convert(new TimeSpan(0, 0, 1), typeof(byte)));
+        Assert.Equal(default(byte), converter.Convert(new TimeSpan(0, 0, 1), typeof(byte)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -302,7 +302,7 @@ public sealed class DateTimeConverterFactoryTests
     public void TimeSpanToNullableByte()
     {
         var converter = new TestObjectConverter();
-        Assert.Equal((byte)new TimeSpan(0, 0, 1).Ticks, converter.Convert(new TimeSpan(0, 0, 1), typeof(byte?)));
+        Assert.Null(converter.Convert(new TimeSpan(0, 0, 1), typeof(byte?)));
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 
@@ -366,6 +366,24 @@ public sealed class DateTimeConverterFactoryTests
     {
         var converter = new TestObjectConverter();
         Assert.Equal(new TimeSpan(0L), converter.Convert((short)0, typeof(TimeSpan?)));
+        Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
+    }
+
+    //--------------------------------------------------------------------------------
+    // BigInteger
+    //--------------------------------------------------------------------------------
+
+    [Fact]
+    public void DateTimeToBigInteger()
+    {
+        var converter = new TestObjectConverter();
+        var dateTime = new DateTime(2000, 1, 2, 3, 4, 5);
+        foreach (var (value, ticks) in ((object, long)[])[(dateTime, dateTime.Ticks), (new DateTimeOffset(dateTime), dateTime.Ticks), (TimeSpan.MinValue, Int64.MinValue)])
+        {
+            Assert.Equal(new BigInteger(ticks), converter.Convert(value, typeof(BigInteger)));
+            Assert.Equal(new BigInteger(ticks), converter.Convert(value, typeof(BigInteger?)));
+        }
+
         Assert.True(converter.UsedOnly<DateTimeConverterFactory>());
     }
 }

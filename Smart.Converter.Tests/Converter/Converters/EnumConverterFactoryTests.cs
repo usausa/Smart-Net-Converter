@@ -1,5 +1,7 @@
 namespace Smart.Converter.Converters;
 
+using System.Numerics;
+
 using Smart.Converter.Types;
 
 #pragma warning disable CA2263
@@ -409,6 +411,22 @@ public sealed class EnumConverterFactoryTests
     {
         var converter = new TestObjectConverter();
         Assert.False(converter.CanConvert(typeof(Enum1Type), typeof(StructType)));
+    }
+
+    [Fact]
+    public void EnumToFloatingPointAndDecimalAndBigInteger()
+    {
+        var converter = new ObjectConverter();
+        foreach (var (value, expected) in ((object, decimal)[])[(ByteEnumType.One, 1m), (Enum2Type.Minus, -1m), (ULongEnumType.Max, UInt64.MaxValue)])
+        {
+            foreach (var result in (object[])[(float)expected, (double)expected, expected, new BigInteger(expected)])
+            {
+                Assert.Equal(result, converter.Convert(value, result.GetType()));
+                Assert.Equal(result, converter.Convert(value, typeof(Nullable<>).MakeGenericType(result.GetType())));
+                Assert.True(converter.TryConvert(value, result.GetType(), out var converted));
+                Assert.Equal(result, converted);
+            }
+        }
     }
 }
 #pragma warning restore CA2263

@@ -72,6 +72,23 @@ public sealed class BigIntegerConverterFactory : IConverterFactory
         { (typeof(string), typeof(BigInteger?)), static x => BigInteger.TryParse((string)x, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : default(BigInteger?) }
     };
 
+    private static readonly Dictionary<(Type, Type), Func<object, object?>> TryConverters = new()
+    {
+        { (typeof(BigInteger), typeof(byte)), static x => (x is BigInteger b) && (b >= byte.MinValue) && (b <= byte.MaxValue) ? (byte)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(sbyte)), static x => (x is BigInteger b) && (b >= sbyte.MinValue) && (b <= sbyte.MaxValue) ? (sbyte)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(short)), static x => (x is BigInteger b) && (b >= short.MinValue) && (b <= short.MaxValue) ? (short)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(ushort)), static x => (x is BigInteger b) && (b >= ushort.MinValue) && (b <= ushort.MaxValue) ? (ushort)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(int)), static x => (x is BigInteger b) && (b >= int.MinValue) && (b <= int.MaxValue) ? (int)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(uint)), static x => (x is BigInteger b) && (b >= uint.MinValue) && (b <= uint.MaxValue) ? (uint)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(long)), static x => (x is BigInteger b) && (b >= long.MinValue) && (b <= long.MaxValue) ? (long)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(ulong)), static x => (x is BigInteger b) && (b >= ulong.MinValue) && (b <= ulong.MaxValue) ? (ulong)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(char)), static x => (x is BigInteger b) && (b >= ushort.MinValue) && (b <= ushort.MaxValue) ? (char)b : ConvertFailure.Value },
+        { (typeof(BigInteger), typeof(decimal)), static x => (x is BigInteger b) && (b >= DecimalMinValue) && (b <= DecimalMaxValue) ? (decimal)b : ConvertFailure.Value },
+        { (typeof(double), typeof(BigInteger)), static x => Double.IsFinite((double)x) ? new BigInteger((double)x) : ConvertFailure.Value },
+        { (typeof(float), typeof(BigInteger)), static x => Single.IsFinite((float)x) ? new BigInteger((float)x) : ConvertFailure.Value },
+        { (typeof(string), typeof(BigInteger)), static x => BigInteger.TryParse((string)x, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value }
+    };
+
     [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
@@ -83,11 +100,6 @@ public sealed class BigIntegerConverterFactory : IConverterFactory
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
-        if ((sourceType == typeof(string)) && ((targetType == typeof(BigInteger)) || (targetType == typeof(BigInteger?))))
-        {
-            return static x => BigInteger.TryParse((string)x, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value;
-        }
-
-        return null;
+        return TryConverters.GetValueOrDefault((sourceType, targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType));
     }
 }

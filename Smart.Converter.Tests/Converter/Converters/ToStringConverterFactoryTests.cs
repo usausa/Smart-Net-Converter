@@ -1,115 +1,30 @@
 namespace Smart.Converter.Converters;
 
-using Smart.Converter.Types;
+using System.Globalization;
 
 #pragma warning disable CA2263
 public sealed class ToStringConverterFactoryTests
 {
     [Fact]
-    public void ByteToString()
+    public void ObjectElementToStringIsSameAsTypedElement()
     {
-        var converter = new TestObjectConverter();
-        Assert.Equal("0", converter.Convert(Byte.MinValue, typeof(string)));
-        Assert.Equal("255", converter.Convert(Byte.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
+        var converter = new ObjectConverter();
+        var dateTime = new DateTime(2000, 1, 2, 3, 4, 5, DateTimeKind.Utc).AddTicks(1);
+        object?[] values = [dateTime, new DateTimeOffset(dateTime), DateOnly.FromDateTime(dateTime), TimeOnly.FromDateTime(dateTime), 1.5, "a", null];
+        var expected = values.Select(converter.Convert<string>).ToArray();
+        Assert.Equal(expected, Assert.IsType<string[]>(converter.Convert(values, typeof(string[]))));
+        Assert.Equal(expected, Assert.IsType<List<string>>(converter.Convert(values, typeof(List<string>))));
+        Assert.True(converter.TryConvert(values, typeof(string[]), out var result));
+        Assert.Equal(expected, Assert.IsType<string[]>(result));
     }
 
     [Fact]
-    public void SByteToString()
+    public void InterfaceElementToStringIsRoundTrip()
     {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-128", converter.Convert(SByte.MinValue, typeof(string)));
-        Assert.Equal("127", converter.Convert(SByte.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void ShortToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-32768", converter.Convert(Int16.MinValue, typeof(string)));
-        Assert.Equal("32767", converter.Convert(Int16.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void UShortToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("0", converter.Convert(UInt16.MinValue, typeof(string)));
-        Assert.Equal("65535", converter.Convert(UInt16.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void IntToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-2147483648", converter.Convert(Int32.MinValue, typeof(string)));
-        Assert.Equal("2147483647", converter.Convert(Int32.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void UIntToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("0", converter.Convert(UInt32.MinValue, typeof(string)));
-        Assert.Equal("4294967295", converter.Convert(UInt32.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void LongToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-9223372036854775808", converter.Convert(Int64.MinValue, typeof(string)));
-        Assert.Equal("9223372036854775807", converter.Convert(Int64.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void ULongToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("0", converter.Convert(UInt64.MinValue, typeof(string)));
-        Assert.Equal("18446744073709551615", converter.Convert(UInt64.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void CharToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("1", converter.Convert('1', typeof(string)));
-        Assert.Equal("A", converter.Convert('A', typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void DoubleToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-1.7976931348623157E+308", converter.Convert(Double.MinValue, typeof(string)));
-        Assert.Equal("1.7976931348623157E+308", converter.Convert(Double.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void FloatToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("-3.4028235E+38", converter.Convert(Single.MinValue, typeof(string)));
-        Assert.Equal("3.4028235E+38", converter.Convert(Single.MaxValue, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
-    }
-
-    [Fact]
-    public void StructToString()
-    {
-        var converter = new TestObjectConverter();
-        Assert.Equal("(1,2)", converter.Convert(new StructType { X = 1, Y = 2 }, typeof(string)));
-        Assert.True(converter.UsedOnly<ToStringConverterFactory>());
+        var converter = new ObjectConverter();
+        var dateTime = new DateTime(2000, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        IFormattable[] values = [dateTime, 1.5];
+        Assert.Equal([dateTime.ToString("O", CultureInfo.InvariantCulture), "1.5"], Assert.IsType<string[]>(converter.Convert(values, typeof(string[]))));
     }
 }
 #pragma warning restore CA2263

@@ -8,15 +8,26 @@ using Smart.Converter.Converters;
 #pragma warning disable CA1034
 public sealed class ObjectConverter : IObjectConverter
 {
+    private sealed class ConverterCache
+    {
+        public TypePairHashArray Converter { get; } = new();
+
+        public TypePairHashArray TryConverter { get; } = new();
+    }
+
     [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Default instance is created intentionally with reflection-based factories.")]
     [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Default instance is created intentionally with reflection-based factories.")]
     public static ObjectConverter Default { get; } = new();
 
     private static readonly Func<object, object?> IdentityConverter = static x => x;
 
-    private readonly TypePairHashArray converterCache = new();
+    [ThreadStatic]
+    private static List<(TypePairHashArray Cache, Type SourceType, Type TargetType)>? resolvingPairs;
 
-    private readonly TypePairHashArray tryConverterCache = new();
+    [ThreadStatic]
+    private static int circularIndex;
+
+    private volatile ConverterCache caches = new();
 
     private IConverterFactory[] factories;
 
@@ -35,8 +46,7 @@ public sealed class ObjectConverter : IObjectConverter
     public void SetFactories(IEnumerable<IConverterFactory> converterFactories)
     {
         factories = converterFactories.ToArray();
-        converterCache.Clear();
-        tryConverterCache.Clear();
+        caches = new ConverterCache();
     }
 
     //--------------------------------------------------------------------------------
@@ -45,8 +55,7 @@ public sealed class ObjectConverter : IObjectConverter
 
     public void Reset()
     {
-        converterCache.Clear();
-        tryConverterCache.Clear();
+        caches = new ConverterCache();
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -78,9 +87,10 @@ public sealed class ObjectConverter : IObjectConverter
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? GetConverter(Type sourceType, Type targetType)
     {
-        if (!converterCache.TryGetValue(sourceType, targetType, out var converter))
+        var cache = caches.Converter;
+        if (!cache.TryGetValue(sourceType, targetType, out var converter))
         {
-            converter = converterCache.AddIfNotExist(sourceType, targetType, FindConverter);
+            converter = ResolveConverter(cache, sourceType, targetType, FindConverter);
         }
 
         return converter;
@@ -101,7 +111,12 @@ public sealed class ObjectConverter : IObjectConverter
         for (var i = 0; i < factoriesLocal.Length; i++)
         {
             var factory = factoriesLocal[i];
-            var converter = factory.GetTryConverter(this, sourceType, targetType) ?? factory.GetConverter(this, sourceType, targetType);
+            var converter = factory.GetTryConverter(this, sourceType, targetType);
+            if ((converter is null) && (factory is not (ConstructorConverterFactory or EnumerableConverterFactory or ValueHolderConverterFactory)))
+            {
+                converter = factory.GetConverter(this, sourceType, targetType);
+            }
+
             if (converter is not null)
             {
                 return converter;
@@ -116,12 +131,52 @@ public sealed class ObjectConverter : IObjectConverter
     [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? GetTryConverter(Type sourceType, Type targetType)
     {
-        if (!tryConverterCache.TryGetValue(sourceType, targetType, out var converter))
+        var cache = caches.TryConverter;
+        if (!cache.TryGetValue(sourceType, targetType, out var converter))
         {
-            converter = tryConverterCache.AddIfNotExist(sourceType, targetType, FindTryConverter);
+            converter = ResolveConverter(cache, sourceType, targetType, FindTryConverter);
         }
 
         return converter;
+    }
+
+    private static Func<object, object?>? ResolveConverter(TypePairHashArray cache, Type sourceType, Type targetType, Func<Type, Type, Func<object, object?>?> finder)
+    {
+        if (sourceType.IsByRefLike || sourceType.IsPointer || targetType.IsByRefLike)
+        {
+            return null;
+        }
+
+        var pairs = resolvingPairs ??= [];
+        var pair = (cache, sourceType, targetType);
+        var index = pairs.IndexOf(pair);
+        if (index >= 0)
+        {
+            circularIndex = Math.Min(circularIndex, index);
+            return null;
+        }
+
+        Func<object, object?>? converter;
+        pairs.Add(pair);
+        try
+        {
+            converter = finder(sourceType, targetType);
+        }
+        finally
+        {
+            pairs.RemoveAt(pairs.Count - 1);
+        }
+
+        if (circularIndex >= pairs.Count)
+        {
+            circularIndex = Int32.MaxValue;
+        }
+        else if (converter is null)
+        {
+            return null;
+        }
+
+        return cache.AddIfNotExist(sourceType, targetType, (_, _) => converter);
     }
 
     [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
@@ -250,6 +305,57 @@ public sealed class ObjectConverter : IObjectConverter
             converter);
     }
 
+    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
+    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
+    internal Func<object?, object?>? CreateTryConverter(Type sourceType, Type targetType)
+    {
+        var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
+        if (converter is null)
+        {
+            return null;
+        }
+
+        return value => ConvertValue(value, valueType, nullValue, converter);
+    }
+
+    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
+    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
+    internal Func<object?, object?>? CreateElementTryConverter(Type sourceType, Type targetType)
+    {
+        var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
+        if (converter is null)
+        {
+            return null;
+        }
+
+        return value =>
+        {
+            var result = ConvertValue(value, valueType, nullValue, converter);
+            return result == ConvertFailure.Value ? throw new ConvertFailureException() : result;
+        };
+    }
+
+    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
+    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
+    private Func<object, object?>? ResolveTryConverter(Type sourceType, Type targetType, out Type valueType, out object? nullValue)
+    {
+        var isNullable = targetType.IsNullableType();
+        valueType = isNullable ? Nullable.GetUnderlyingType(targetType)! : targetType;
+        nullValue = targetType.IsValueType && !isNullable ? ConvertFailure.Value : null;
+        return GetTryConverter(sourceType.IsNullableType() ? Nullable.GetUnderlyingType(sourceType)! : sourceType, targetType);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static object? ConvertValue(object? value, Type valueType, object? nullValue, Func<object, object?> converter)
+    {
+        if ((value is null) || ((value is string { Length: 0 }) && valueType.IsValueType))
+        {
+            return nullValue;
+        }
+
+        return value.GetType() == valueType ? value : converter(value);
+    }
+
     private static bool IsUnderlyingType(Type sourceType, Type targetType) =>
         targetType.IsNullableType() && (Nullable.GetUnderlyingType(targetType) == sourceType);
 
@@ -274,14 +380,26 @@ public sealed class ObjectConverter : IObjectConverter
 
         public int CacheDepth { get; }
 
+        public int TryCacheCount { get; }
+
+        public int TryCacheWidth { get; }
+
+        public int TryCacheDepth { get; }
+
         public DiagnosticsInfo(
             int cacheCount,
             int cacheWidth,
-            int cacheDepth)
+            int cacheDepth,
+            int tryCacheCount,
+            int tryCacheWidth,
+            int tryCacheDepth)
         {
             CacheCount = cacheCount;
             CacheWidth = cacheWidth;
             CacheDepth = cacheDepth;
+            TryCacheCount = tryCacheCount;
+            TryCacheWidth = tryCacheWidth;
+            TryCacheDepth = tryCacheDepth;
         }
     }
 
@@ -289,11 +407,16 @@ public sealed class ObjectConverter : IObjectConverter
     {
         get
         {
-            var cacheDiagnostics = converterCache.Diagnostics;
+            var currentCaches = caches;
+            var cacheDiagnostics = currentCaches.Converter.Diagnostics;
+            var tryCacheDiagnostics = currentCaches.TryConverter.Diagnostics;
             return new DiagnosticsInfo(
                 cacheDiagnostics.Count,
                 cacheDiagnostics.Width,
-                cacheDiagnostics.Depth);
+                cacheDiagnostics.Depth,
+                tryCacheDiagnostics.Count,
+                tryCacheDiagnostics.Width,
+                tryCacheDiagnostics.Depth);
         }
     }
 }

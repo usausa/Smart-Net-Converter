@@ -29,74 +29,61 @@ public sealed class ConversionOperatorConverterFactory : IConverterFactory
     private static MethodInfo? FindConversionOperator(Type sourceType, Type targetType)
     {
         var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
+        var sourceMethods = GetStaticMethods(sourceType);
+        var underlyingTargetMethods = GetStaticMethods(underlyingTargetType);
+        var targetMethods = underlyingTargetType != targetType ? GetStaticMethods(targetType) : [];
 
-        var methodInfo = GetImplicitConversionOperator(sourceType, underlyingTargetType);
-        if (methodInfo is not null)
-        {
-            return methodInfo;
-        }
+        return Find("op_Implicit") ?? Find("op_CheckedExplicit", "op_Explicit");
 
-        if (underlyingTargetType != targetType)
+        MethodInfo? Find(params ReadOnlySpan<string> names)
         {
-            methodInfo = GetImplicitConversionOperator(sourceType, targetType);
-            if (methodInfo is not null)
+            foreach (var name in names)
             {
-                return methodInfo;
+                var mi = FindOperator(sourceMethods, underlyingTargetMethods, sourceType, underlyingTargetType, name);
+                if (mi is not null)
+                {
+                    return mi;
+                }
+            }
+
+            if (underlyingTargetType != targetType)
+            {
+                foreach (var name in names)
+                {
+                    var mi = FindOperator(sourceMethods, targetMethods, sourceType, targetType, name);
+                    if (mi is not null)
+                    {
+                        return mi;
+                    }
+                }
+            }
+
+            return null;
+        }
+    }
+
+    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
+    private static MethodInfo[] GetStaticMethods(Type type) => type.GetMethods(BindingFlags.Public | BindingFlags.Static);
+
+    private static MethodInfo? FindOperator(ReadOnlySpan<MethodInfo> sourceMethods, ReadOnlySpan<MethodInfo> targetMethods, Type sourceType, Type targetType, string name)
+    {
+        foreach (var mi in sourceMethods)
+        {
+            if ((mi.Name == name) && (mi.ReturnType == targetType))
+            {
+                return mi;
             }
         }
 
-        methodInfo = GetExplicitConversionOperator(sourceType, underlyingTargetType);
-        if (methodInfo is not null)
+        foreach (var mi in targetMethods)
         {
-            return methodInfo;
-        }
-
-        if (underlyingTargetType != targetType)
-        {
-            return GetExplicitConversionOperator(sourceType, targetType);
+            if ((mi.Name == name) && (mi.GetParameters() is [var parameter]) && IsMatchParameterType(parameter.ParameterType, sourceType))
+            {
+                return mi;
+            }
         }
 
         return null;
-    }
-
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
-    private static MethodInfo? GetImplicitConversionOperator(Type sourceType, Type targetType)
-    {
-        var sourceTypeMethod = sourceType
-            .GetMethods()
-            .FirstOrDefault(mi =>
-                mi.IsPublic &&
-                mi.IsStatic &&
-                (mi.Name == "op_Implicit") &&
-                (mi.ReturnType == targetType));
-        return sourceTypeMethod ?? targetType
-                   .GetMethods()
-                   .FirstOrDefault(mi =>
-                       mi.IsPublic &&
-                       mi.IsStatic &&
-                       (mi.Name == "op_Implicit") &&
-                       (mi.GetParameters().Length == 1) &&
-                       IsMatchParameterType(mi.GetParameters()[0].ParameterType, sourceType));
-    }
-
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
-    private static MethodInfo? GetExplicitConversionOperator(Type sourceType, Type targetType)
-    {
-        var sourceTypeMethod = sourceType
-            .GetMethods()
-            .FirstOrDefault(mi =>
-                mi.IsPublic &&
-                mi.IsStatic &&
-                (mi.Name == "op_Explicit") &&
-                (mi.ReturnType == targetType));
-        return sourceTypeMethod ?? targetType
-            .GetMethods()
-            .FirstOrDefault(mi =>
-                       mi.IsPublic &&
-                       mi.IsStatic &&
-                       (mi.Name == "op_Explicit") &&
-                       (mi.GetParameters().Length == 1) &&
-                       IsMatchParameterType(mi.GetParameters()[0].ParameterType, sourceType));
     }
 
     private static bool IsMatchParameterType(Type parameterType, Type sourceType)

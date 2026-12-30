@@ -71,7 +71,7 @@ public sealed class CultureConversionTests
         var converter = new TestObjectConverter();
         var value = new DateTime(2000, 1, 23, 4, 5, 6);
         Assert.Equal(value, converter.Convert("2000-01-23T04:05:06", typeof(DateTime)));
-        Assert.Equal(value.ToString(CultureInfo.InvariantCulture), converter.Convert(value, typeof(string)));
+        Assert.Equal("2000-01-23T04:05:06.0000000", converter.Convert(value, typeof(string)));
     }
 }
 #pragma warning restore CA2263

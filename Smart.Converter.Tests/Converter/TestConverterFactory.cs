@@ -21,4 +21,15 @@ public sealed class TestConverterFactory : IConverterFactory
 
         return converter;
     }
+
+    public Func<object, object?>? GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
+    {
+        var converter = Factory.GetTryConverter(context, sourceType, targetType);
+        if (converter is not null)
+        {
+            Used = true;
+        }
+
+        return converter;
+    }
 }

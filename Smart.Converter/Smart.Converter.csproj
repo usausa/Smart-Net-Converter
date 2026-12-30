@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <RootNamespace>Smart</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
   <PropertyGroup>

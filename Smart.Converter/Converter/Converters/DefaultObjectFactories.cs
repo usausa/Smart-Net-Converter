@@ -28,4 +28,22 @@ public static class DefaultObjectFactories
             new ConstructorConverterFactory()           // Constructor
         ];
     }
+
+    public static IConverterFactory[] CreateWithoutReflection()
+    {
+        return
+        [
+            new DBNullConverterFactory(),
+            new AssignableConverterFactory(),
+            new BooleanConverterFactory(),
+            new DateTimeConverterFactory(),
+            new GuidConverterFactory(),
+            new DecimalConverterFactory(),
+            new BigIntegerConverterFactory(),
+            new NumericCastConverterFactory(),
+            new NumericParseConverterFactory(),
+            new EnumConverterFactory(),
+            new ToStringConverterFactory()
+        ];
+    }
 }

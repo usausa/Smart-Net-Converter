@@ -68,8 +68,7 @@ public sealed class EnumConverterFactory : IConverterFactory
         { (typeof(ulong), typeof(ulong)), static x => (ulong)x }
     };
 
-    [RequiresDynamicCode("EnumConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("EnumConverterFactory uses reflection on enum types at runtime.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2076", Justification = "The struct constraint requires a parameterless constructor, but an enum type has no constructor to be trimmed.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var sourceEnumType = sourceType.GetEnumType();
@@ -156,8 +155,7 @@ public sealed class EnumConverterFactory : IConverterFactory
         return null;
     }
 
-    [RequiresDynamicCode("EnumConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("EnumConverterFactory uses reflection on enum types at runtime.")]
+    [UnconditionalSuppressMessage("Trimming", "IL2076", Justification = "The struct constraint requires a parameterless constructor, but an enum type has no constructor to be trimmed.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var targetEnumType = targetType.GetEnumType();
@@ -197,7 +195,6 @@ public sealed class EnumConverterFactory : IConverterFactory
         return null;
     }
 
-    [RequiresDynamicCode("EnumConverterFactory uses MakeGenericType at runtime.")]
     private static Func<object, object?> CreateToEnumConverter(Type sourceType, Type targetEnumType, object? failureValue)
     {
         var sourceUnderlyingType = sourceType.IsEnum ? Enum.GetUnderlyingType(sourceType) : sourceType;

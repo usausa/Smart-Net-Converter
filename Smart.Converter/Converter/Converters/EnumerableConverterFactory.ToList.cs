@@ -66,7 +66,7 @@ public sealed partial class EnumerableConverterFactory
             ref var sourceReference = ref MemoryMarshal.GetArrayDataReference(sourceArray);
             for (var i = 0; i < sourceArray.Length; i++)
             {
-                list.Add(ConvertValue<TSource, TDestination>(converter, Unsafe.Add(ref sourceReference, i)));
+                list.Add(Helper.ConvertValue<TSource, TDestination>(converter, Unsafe.Add(ref sourceReference, i)));
             }
 
             return list;
@@ -91,7 +91,7 @@ public sealed partial class EnumerableConverterFactory
             var list = new List<TDestination>(count);
             for (var i = 0; i < count; i++)
             {
-                list.Add(ConvertValue<TSource, TDestination>(converter, sourceList[i]));
+                list.Add(Helper.ConvertValue<TSource, TDestination>(converter, sourceList[i]));
             }
 
             return list;
@@ -131,7 +131,7 @@ public sealed partial class EnumerableConverterFactory
             var collection = new List<TDestination>();
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                collection.Add(ConvertValue<TSource, TDestination>(converter, value));
+                collection.Add(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return collection;

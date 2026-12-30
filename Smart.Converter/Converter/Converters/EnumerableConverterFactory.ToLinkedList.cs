@@ -66,7 +66,7 @@ public sealed partial class EnumerableConverterFactory
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var i = 0; i < arraySource.Length; i++)
             {
-                collection.AddLast(ConvertValue<TSource, TDestination>(converter, arraySource[i]));
+                collection.AddLast(Helper.ConvertValue<TSource, TDestination>(converter, arraySource[i]));
             }
 
             return collection;
@@ -91,7 +91,7 @@ public sealed partial class EnumerableConverterFactory
             // ReSharper disable once ForCanBeConvertedToForeach
             for (var i = 0; i < listSource.Count; i++)
             {
-                collection.AddLast(ConvertValue<TSource, TDestination>(converter, listSource[i]));
+                collection.AddLast(Helper.ConvertValue<TSource, TDestination>(converter, listSource[i]));
             }
 
             return collection;
@@ -114,7 +114,7 @@ public sealed partial class EnumerableConverterFactory
             var collection = new LinkedList<TDestination>();
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                collection.AddLast(ConvertValue<TSource, TDestination>(converter, value));
+                collection.AddLast(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return collection;

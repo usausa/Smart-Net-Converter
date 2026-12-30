@@ -5,16 +5,19 @@ using System.Runtime.CompilerServices;
 
 public sealed partial class EnumerableConverterFactory
 {
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static TDestination ConvertValue<TSource, TDestination>(Func<object, object?> converter, TSource value)
+    private static partial class Helper
     {
-        var boxed = typeof(TSource).IsValueType
-            ? value!
-            : Unsafe.As<TSource, object>(ref value);
-        var result = converter(boxed)!;
-        return typeof(TDestination).IsValueType
-            ? (TDestination)result
-            : Unsafe.As<object, TDestination>(ref result);
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal static TDestination ConvertValue<TSource, TDestination>(Func<object, object?> converter, TSource value)
+        {
+            var boxed = typeof(TSource).IsValueType
+                ? value!
+                : Unsafe.As<TSource, object>(ref value);
+            var result = converter(boxed)!;
+            return typeof(TDestination).IsValueType
+                ? (TDestination)result
+                : Unsafe.As<object, TDestination>(ref result);
+        }
     }
 
     //--------------------------------------------------------------------------------
@@ -48,7 +51,7 @@ public sealed partial class EnumerableConverterFactory
         public TDestination Current
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ConvertValue<TSource, TDestination>(converter, source[index]);
+            get => Helper.ConvertValue<TSource, TDestination>(converter, source[index]);
         }
 
         object? IEnumerator.Current => Current;
@@ -84,7 +87,7 @@ public sealed partial class EnumerableConverterFactory
         {
             for (var i = 0; i < source.Length; i++)
             {
-                array[arrayIndex + i] = ConvertValue<TSource, TDestination>(converter, source[i]);
+                array[arrayIndex + i] = Helper.ConvertValue<TSource, TDestination>(converter, source[i]);
             }
         }
 
@@ -102,7 +105,7 @@ public sealed partial class EnumerableConverterFactory
 
         public TDestination this[int index]
         {
-            get => ConvertValue<TSource, TDestination>(converter, source[index]);
+            get => Helper.ConvertValue<TSource, TDestination>(converter, source[index]);
             set => throw new NotSupportedException();
         }
     }
@@ -138,7 +141,7 @@ public sealed partial class EnumerableConverterFactory
         public TDestination Current
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ConvertValue<TSource, TDestination>(converter, source[index]);
+            get => Helper.ConvertValue<TSource, TDestination>(converter, source[index]);
         }
 
         object? IEnumerator.Current => Current;
@@ -174,7 +177,7 @@ public sealed partial class EnumerableConverterFactory
         {
             for (var i = 0; i < source.Count; i++)
             {
-                array[arrayIndex + i] = ConvertValue<TSource, TDestination>(converter, source[i]);
+                array[arrayIndex + i] = Helper.ConvertValue<TSource, TDestination>(converter, source[i]);
             }
         }
 
@@ -192,7 +195,7 @@ public sealed partial class EnumerableConverterFactory
 
         public TDestination this[int index]
         {
-            get => ConvertValue<TSource, TDestination>(converter, source[index]);
+            get => Helper.ConvertValue<TSource, TDestination>(converter, source[index]);
             set => throw new NotSupportedException();
         }
     }
@@ -228,7 +231,7 @@ public sealed partial class EnumerableConverterFactory
             var i = 0;
             foreach (var value in source)
             {
-                array[arrayIndex + i] = ConvertValue<TSource, TDestination>(converter, value);
+                array[arrayIndex + i] = Helper.ConvertValue<TSource, TDestination>(converter, value);
                 i++;
             }
         }
@@ -264,7 +267,7 @@ public sealed partial class EnumerableConverterFactory
         public TDestination Current
         {
             [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            get => ConvertValue<TSource, TDestination>(converter, source.Current);
+            get => Helper.ConvertValue<TSource, TDestination>(converter, source.Current);
         }
 
         object? IEnumerator.Current => Current;

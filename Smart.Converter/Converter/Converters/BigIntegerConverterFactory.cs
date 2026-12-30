@@ -1,6 +1,5 @@
 namespace Smart.Converter.Converters;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 
@@ -89,15 +88,11 @@ public sealed class BigIntegerConverterFactory : IConverterFactory
         { (typeof(string), typeof(BigInteger)), static x => BigInteger.TryParse((string)x, NumberStyles.Integer, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value }
     };
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         return Converters.GetValueOrDefault((sourceType, targetType));
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         return TryConverters.GetValueOrDefault((sourceType, targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType));

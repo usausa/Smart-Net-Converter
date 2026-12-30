@@ -96,6 +96,11 @@ public sealed class TestObjectConverter : IObjectConverter
         return objectConverter.Convert(value, targetType)!;
     }
 
+    public bool TryConvert(object? value, Type targetType, out object? result)
+    {
+        return objectConverter.TryConvert(value, targetType, out result);
+    }
+
     public Func<object?, object?>? CreateConverter(Type sourceType, Type targetType)
     {
         return objectConverter.CreateConverter(sourceType, targetType);

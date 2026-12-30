@@ -83,7 +83,7 @@ public sealed partial class EnumerableConverterFactory
             ref var destinationReference = ref MemoryMarshal.GetArrayDataReference(array);
             for (var i = 0; i < sourceArray.Length; i++)
             {
-                Unsafe.Add(ref destinationReference, i) = ConvertValue<TSource, TDestination>(converter, Unsafe.Add(ref sourceReference, i));
+                Unsafe.Add(ref destinationReference, i) = Helper.ConvertValue<TSource, TDestination>(converter, Unsafe.Add(ref sourceReference, i));
             }
 
             return new ReadOnlyCollection<TDestination>(array);
@@ -108,7 +108,7 @@ public sealed partial class EnumerableConverterFactory
             var array = new TDestination[count];
             for (var i = 0; i < count; i++)
             {
-                array[i] = ConvertValue<TSource, TDestination>(converter, sourceList[i]);
+                array[i] = Helper.ConvertValue<TSource, TDestination>(converter, sourceList[i]);
             }
 
             return new ReadOnlyCollection<TDestination>(array);
@@ -132,7 +132,7 @@ public sealed partial class EnumerableConverterFactory
             var list = new List<TDestination>(sourceCollection.Count);
             foreach (var value in sourceCollection)
             {
-                list.Add(ConvertValue<TSource, TDestination>(converter, value));
+                list.Add(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return new ReadOnlyCollection<TDestination>(list);
@@ -155,7 +155,7 @@ public sealed partial class EnumerableConverterFactory
             var list = new List<TDestination>();
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                list.Add(ConvertValue<TSource, TDestination>(converter, value));
+                list.Add(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return new ReadOnlyCollection<TDestination>(list);

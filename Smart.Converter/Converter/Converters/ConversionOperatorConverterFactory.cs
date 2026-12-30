@@ -2,30 +2,26 @@ namespace Smart.Converter.Converters;
 
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
+[RequiresDynamicCode("ConversionOperatorConverterFactory uses MakeGenericType/MakeGenericMethod at runtime.")]
+[RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to discover types at runtime.")]
 public sealed class ConversionOperatorConverterFactory : IConverterFactory
 {
-#pragma warning disable IL2026, IL3050
     private static readonly MethodInfo CreateTypedMethod = typeof(ConversionOperatorConverterFactory).GetMethod(nameof(CreateTypedConverter), BindingFlags.NonPublic | BindingFlags.Static)!;
-#pragma warning restore IL2026, IL3050
 
-    [RequiresDynamicCode("ConversionOperatorConverterFactory uses MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var methodInfo = FindConversionOperator(sourceType, targetType);
         return methodInfo is not null ? BuildConverter(methodInfo, targetType.GetDefaultValue()) : null;
     }
 
-    [RequiresDynamicCode("ConversionOperatorConverterFactory uses MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var methodInfo = FindConversionOperator(sourceType, targetType);
         return methodInfo is not null ? BuildConverter(methodInfo, ConvertFailure.Value) : null;
     }
 
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
     private static MethodInfo? FindConversionOperator(Type sourceType, Type targetType)
     {
         var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
@@ -62,7 +58,6 @@ public sealed class ConversionOperatorConverterFactory : IConverterFactory
         }
     }
 
-    [RequiresUnreferencedCode("ConversionOperatorConverterFactory uses reflection to find conversion operators at runtime.")]
     private static MethodInfo[] GetStaticMethods(Type type) => type.GetMethods(BindingFlags.Public | BindingFlags.Static);
 
     private static MethodInfo? FindOperator(ReadOnlySpan<MethodInfo> sourceMethods, ReadOnlySpan<MethodInfo> targetMethods, Type sourceType, Type targetType, string name)
@@ -93,18 +88,15 @@ public sealed class ConversionOperatorConverterFactory : IConverterFactory
             : parameterType == sourceType;
     }
 
-    [RequiresDynamicCode("ConversionOperatorConverterFactory uses MakeGenericMethod at runtime.")]
     private static Func<object, object?> BuildConverter(MethodInfo mi, object? failureValue)
     {
         var parameterType = mi.GetParameters()[0].ParameterType;
-        if (parameterType.IsByRef)
+        if (parameterType.IsByRef || !RuntimeFeature.IsDynamicCodeSupported)
         {
             return CreateConverter(mi, failureValue);
         }
 
-#pragma warning disable IL2060
         var method = CreateTypedMethod.MakeGenericMethod(parameterType, mi.ReturnType);
-#pragma warning restore IL2060
         return (Func<object, object?>)method.Invoke(null, [mi, failureValue])!;
     }
 

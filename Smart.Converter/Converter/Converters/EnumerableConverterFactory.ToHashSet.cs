@@ -59,7 +59,7 @@ public sealed partial class EnumerableConverterFactory
             var collection = source is ICollection<TSource> sourceCollection ? new HashSet<TDestination>(sourceCollection.Count) : [];
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                collection.Add(ConvertValue<TSource, TDestination>(converter, value));
+                collection.Add(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return collection;

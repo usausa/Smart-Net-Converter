@@ -15,9 +15,19 @@ public sealed class ObjectConverter : IObjectConverter
         public TypePairHashArray TryConverter { get; } = new();
     }
 
-    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Default instance is created intentionally with reflection-based factories.")]
-    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "Default instance is created intentionally with reflection-based factories.")]
-    public static ObjectConverter Default { get; } = new();
+    public static ObjectConverter Default
+    {
+        [RequiresDynamicCode("Default factories use MakeGenericType/MakeGenericMethod at runtime.")]
+        [RequiresUnreferencedCode("Default factories use reflection to discover types at runtime.")]
+        get => DefaultHolder.Instance;
+    }
+
+    [RequiresDynamicCode("Default factories use MakeGenericType/MakeGenericMethod at runtime.")]
+    [RequiresUnreferencedCode("Default factories use reflection to discover types at runtime.")]
+    private static class DefaultHolder
+    {
+        public static ObjectConverter Instance { get; } = new();
+    }
 
     private static readonly Func<object, object?> IdentityConverter = static x => x;
 
@@ -31,8 +41,8 @@ public sealed class ObjectConverter : IObjectConverter
 
     private IConverterFactory[] factories;
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
+    [RequiresDynamicCode("Default factories use MakeGenericType/MakeGenericMethod at runtime.")]
+    [RequiresUnreferencedCode("Default factories use reflection to discover types at runtime.")]
     public ObjectConverter()
     {
         factories = DefaultObjectFactories.Create();
@@ -59,8 +69,6 @@ public sealed class ObjectConverter : IObjectConverter
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? FindConverter(Type sourceType, Type targetType)
     {
         if (IsUnderlyingType(sourceType, targetType))
@@ -83,8 +91,6 @@ public sealed class ObjectConverter : IObjectConverter
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? GetConverter(Type sourceType, Type targetType)
     {
         var cache = caches.Converter;
@@ -97,8 +103,6 @@ public sealed class ObjectConverter : IObjectConverter
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? FindTryConverter(Type sourceType, Type targetType)
     {
         if (IsUnderlyingType(sourceType, targetType))
@@ -127,8 +131,6 @@ public sealed class ObjectConverter : IObjectConverter
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? GetTryConverter(Type sourceType, Type targetType)
     {
         var cache = caches.TryConverter;
@@ -179,15 +181,11 @@ public sealed class ObjectConverter : IObjectConverter
         return cache.AddIfNotExist(sourceType, targetType, (_, _) => converter);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public bool CanConvert<T>(object? value)
     {
         return CanConvert(value, typeof(T));
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public bool CanConvert(object? value, Type targetType)
     {
         if (value is null)
@@ -204,23 +202,17 @@ public sealed class ObjectConverter : IObjectConverter
         return GetConverter(sourceType, targetType) is not null;
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public bool CanConvert(Type sourceType, Type targetType)
     {
         return GetConverter(sourceType.IsNullableType() ? Nullable.GetUnderlyingType(sourceType)! : sourceType, targetType) is not null;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public T? Convert<T>(object? value)
     {
         return (T?)Convert(value, typeof(T));
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public object? Convert(object? value, Type targetType)
     {
         // Specialized null
@@ -245,8 +237,6 @@ public sealed class ObjectConverter : IObjectConverter
         return converter(value);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public bool TryConvert(object? value, Type targetType, out object? result)
     {
         // Specialized null
@@ -289,8 +279,6 @@ public sealed class ObjectConverter : IObjectConverter
         return true;
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object?, object?>? CreateConverter(Type sourceType, Type targetType)
     {
         var converter = GetConverter(sourceType.IsNullableType() ? Nullable.GetUnderlyingType(sourceType)! : sourceType, targetType);
@@ -305,8 +293,6 @@ public sealed class ObjectConverter : IObjectConverter
             converter);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     internal Func<object?, object?>? CreateTryConverter(Type sourceType, Type targetType)
     {
         var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
@@ -318,8 +304,6 @@ public sealed class ObjectConverter : IObjectConverter
         return value => ConvertValue(value, valueType, nullValue, converter);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     internal Func<object?, object?>? CreateElementTryConverter(Type sourceType, Type targetType)
     {
         var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
@@ -335,8 +319,6 @@ public sealed class ObjectConverter : IObjectConverter
         };
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     private Func<object, object?>? ResolveTryConverter(Type sourceType, Type targetType, out Type valueType, out object? nullValue)
     {
         var isNullable = targetType.IsNullableType();

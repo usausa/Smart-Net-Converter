@@ -1,11 +1,7 @@
 namespace Smart.Converter.Converters;
 
-using System.Diagnostics.CodeAnalysis;
-
 public sealed class GuidConverterFactory : IConverterFactory
 {
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         if ((sourceType == typeof(Guid)) && (targetType == typeof(string)))
@@ -29,8 +25,6 @@ public sealed class GuidConverterFactory : IConverterFactory
         return null;
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         if ((sourceType == typeof(string)) && ((targetType == typeof(Guid)) || (targetType == typeof(Guid?))))

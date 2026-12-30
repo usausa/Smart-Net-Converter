@@ -56,7 +56,7 @@ public sealed partial class EnumerableConverterFactory
     {
         public object Convert(object source)
         {
-            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TDestination>(source));
+            var buffer = new ArrayBuffer<TDestination>(Helper.GetStackCount<TDestination>(source));
             try
             {
                 foreach (var value in (IEnumerable<TDestination>)source)
@@ -144,7 +144,7 @@ public sealed partial class EnumerableConverterFactory
             var collection = new Stack<TDestination>();
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                collection.Push(ConvertValue<TSource, TDestination>(converter, value));
+                collection.Push(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return collection;
@@ -164,12 +164,12 @@ public sealed partial class EnumerableConverterFactory
 
         public object Convert(object source)
         {
-            var buffer = new ArrayBuffer<TDestination>(GetStackCount<TSource>(source));
+            var buffer = new ArrayBuffer<TDestination>(Helper.GetStackCount<TSource>(source));
             try
             {
                 foreach (var value in (IEnumerable<TSource>)source)
                 {
-                    buffer.Add(ConvertValue<TSource, TDestination>(converter, value));
+                    buffer.Add(Helper.ConvertValue<TSource, TDestination>(converter, value));
                 }
 
                 return buffer.ToStack();

@@ -112,7 +112,7 @@ public sealed partial class EnumerableConverterFactory
             var collection = new Queue<TDestination>();
             foreach (var value in (IEnumerable<TSource>)source)
             {
-                collection.Enqueue(ConvertValue<TSource, TDestination>(converter, value));
+                collection.Enqueue(Helper.ConvertValue<TSource, TDestination>(converter, value));
             }
 
             return collection;

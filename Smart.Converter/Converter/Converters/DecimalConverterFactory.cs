@@ -1,6 +1,5 @@
 namespace Smart.Converter.Converters;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 public sealed class DecimalConverterFactory : IConverterFactory
@@ -79,16 +78,12 @@ public sealed class DecimalConverterFactory : IConverterFactory
         { (typeof(string), typeof(decimal)), static x => Decimal.TryParse((string)x, NumberStyles.Number, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value }
     };
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var key = (sourceType, targetType);
         return Converters.GetValueOrDefault(key);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         return TryConverters.GetValueOrDefault((sourceType, targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType));

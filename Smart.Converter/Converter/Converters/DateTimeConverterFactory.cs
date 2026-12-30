@@ -1,6 +1,5 @@
 namespace Smart.Converter.Converters;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Numerics;
 
@@ -85,8 +84,6 @@ public sealed class DateTimeConverterFactory : IConverterFactory
         return value.Offset == TimeZoneInfo.Local.GetUtcOffset(dateTime) ? DateTime.SpecifyKind(dateTime, DateTimeKind.Local) : dateTime;
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         // From DateTime
@@ -222,8 +219,6 @@ public sealed class DateTimeConverterFactory : IConverterFactory
         return CreateFromTickConverter(sourceType, targetType, false);
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         var underlyingTargetType = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;

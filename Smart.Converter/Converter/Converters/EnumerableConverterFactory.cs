@@ -4,7 +4,10 @@ using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 
+[RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType/MakeGenericMethod at runtime.")]
+[RequiresUnreferencedCode("EnumerableConverterFactory uses reflection to discover types at runtime.")]
 public sealed partial class EnumerableConverterFactory : IConverterFactory
 {
     private const int DefaultStackBufferSize = 64;
@@ -30,43 +33,42 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
 
         public IEnumerableConverterProvider OtherTypeProvider { get; }
 
-        public ProviderPair(IEnumerableConverterProvider sameTypeProvider, IEnumerableConverterProvider otherTypeProvider)
+        public Type CollectionType { get; }
+
+        public ProviderPair(IEnumerableConverterProvider sameTypeProvider, IEnumerableConverterProvider otherTypeProvider, Type collectionType)
         {
             SameTypeProvider = sameTypeProvider;
             OtherTypeProvider = otherTypeProvider;
+            CollectionType = collectionType;
         }
     }
 
     private static readonly Dictionary<Type, ProviderPair> Providers = new()
     {
-        { typeof(IEnumerable<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default) },
-        { typeof(ICollection<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default) },
-        { typeof(IList<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default) },
-        { typeof(List<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default) },
-        { typeof(ISet<>), new ProviderPair(SameTypeHashSetProvider.Default, OtherTypeHashSetProvider.Default) },
-        { typeof(HashSet<>), new ProviderPair(SameTypeHashSetProvider.Default, OtherTypeHashSetProvider.Default) },
-        { typeof(IReadOnlyCollection<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default) },
-        { typeof(IReadOnlyList<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default) },
-        { typeof(ReadOnlyCollection<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default) },
-        { typeof(LinkedList<>), new ProviderPair(SameTypeLinkedListProvider.Default, OtherTypeLinkedListProvider.Default) },
-        { typeof(Queue<>), new ProviderPair(SameTypeQueueProvider.Default, OtherTypeQueueProvider.Default) },
-        { typeof(Stack<>), new ProviderPair(SameTypeStackProvider.Default, OtherTypeStackProvider.Default) },
-        { typeof(ObservableCollection<>), new ProviderPair(SameTypeObservableCollectionProvider.Default, OtherTypeObservableCollectionProvider.Default) },
-        { typeof(ReadOnlyObservableCollection<>), new ProviderPair(SameTypeReadOnlyObservableCollectionProvider.Default, OtherTypeReadOnlyObservableCollectionProvider.Default) },
-        { typeof(ConcurrentQueue<>), new ProviderPair(SameTypeConcurrentQueueProvider.Default, OtherTypeConcurrentQueueProvider.Default) },
-        { typeof(ConcurrentStack<>), new ProviderPair(SameTypeConcurrentStackProvider.Default, OtherTypeConcurrentStackProvider.Default) },
-        { typeof(ConcurrentBag<>), new ProviderPair(SameTypeConcurrentBagProvider.Default, OtherTypeConcurrentBagProvider.Default) }
+        { typeof(IEnumerable<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default, typeof(List<>)) },
+        { typeof(ICollection<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default, typeof(List<>)) },
+        { typeof(IList<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default, typeof(List<>)) },
+        { typeof(List<>), new ProviderPair(SameTypeListProvider.Default, OtherTypeListProvider.Default, typeof(List<>)) },
+        { typeof(ISet<>), new ProviderPair(SameTypeHashSetProvider.Default, OtherTypeHashSetProvider.Default, typeof(HashSet<>)) },
+        { typeof(HashSet<>), new ProviderPair(SameTypeHashSetProvider.Default, OtherTypeHashSetProvider.Default, typeof(HashSet<>)) },
+        { typeof(IReadOnlyCollection<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default, typeof(ReadOnlyCollection<>)) },
+        { typeof(IReadOnlyList<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default, typeof(ReadOnlyCollection<>)) },
+        { typeof(ReadOnlyCollection<>), new ProviderPair(SameTypeReadOnlyCollectionProvider.Default, OtherTypeReadOnlyCollectionProvider.Default, typeof(ReadOnlyCollection<>)) },
+        { typeof(LinkedList<>), new ProviderPair(SameTypeLinkedListProvider.Default, OtherTypeLinkedListProvider.Default, typeof(LinkedList<>)) },
+        { typeof(Queue<>), new ProviderPair(SameTypeQueueProvider.Default, OtherTypeQueueProvider.Default, typeof(Queue<>)) },
+        { typeof(Stack<>), new ProviderPair(SameTypeStackProvider.Default, OtherTypeStackProvider.Default, typeof(Stack<>)) },
+        { typeof(ObservableCollection<>), new ProviderPair(SameTypeObservableCollectionProvider.Default, OtherTypeObservableCollectionProvider.Default, typeof(ObservableCollection<>)) },
+        { typeof(ReadOnlyObservableCollection<>), new ProviderPair(SameTypeReadOnlyObservableCollectionProvider.Default, OtherTypeReadOnlyObservableCollectionProvider.Default, typeof(ReadOnlyObservableCollection<>)) },
+        { typeof(ConcurrentQueue<>), new ProviderPair(SameTypeConcurrentQueueProvider.Default, OtherTypeConcurrentQueueProvider.Default, typeof(ConcurrentQueue<>)) },
+        { typeof(ConcurrentStack<>), new ProviderPair(SameTypeConcurrentStackProvider.Default, OtherTypeConcurrentStackProvider.Default, typeof(ConcurrentStack<>)) },
+        { typeof(ConcurrentBag<>), new ProviderPair(SameTypeConcurrentBagProvider.Default, OtherTypeConcurrentBagProvider.Default, typeof(ConcurrentBag<>)) }
     };
 
-    [RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         return CreateConverter(sourceType, targetType, context.CreateConverter);
     }
 
-    [RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         if (context is not ObjectConverter objectConverter)
@@ -93,8 +95,6 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
         };
     }
 
-    [RequiresDynamicCode("EnumerableConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     private static Func<object, object?>? CreateConverter(Type sourceType, Type targetType, Func<Type, Type, Func<object?, object?>?> elementConverterFactory)
     {
         // To Array
@@ -104,6 +104,11 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
             var sourceElementType = ResolveEnumerableType(sourceType, targetElementType, out var enumerableType);
             if (sourceElementType is not null)
             {
+                if (!RuntimeFeature.IsDynamicCodeSupported)
+                {
+                    return CreateReflectionConverter(sourceElementType, targetElementType, typeof(Array), enumerableType, elementConverterFactory);
+                }
+
                 if (sourceElementType == targetElementType)
                 {
                     // IE<T> to T[]
@@ -132,6 +137,11 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
             var sourceElementType = ResolveEnumerableType(sourceType, targetElementType, out var enumerableType);
             if (sourceElementType is not null)
             {
+                if (!RuntimeFeature.IsDynamicCodeSupported)
+                {
+                    return CreateReflectionConverter(sourceElementType, targetElementType, providerPair.CollectionType, enumerableType, elementConverterFactory);
+                }
+
                 if (sourceElementType == targetElementType)
                 {
                     // IE<T> to IE<T>
@@ -157,7 +167,6 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
     // Helper
     //--------------------------------------------------------------------------------
 
-    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     private static Type? ResolveEnumerableType(Type type, Type targetElementType, out SourceEnumerableType sourceEnumerableType)
     {
         if ((type == typeof(string)) && (targetElementType != typeof(char)) && (targetElementType != typeof(char?)))
@@ -203,7 +212,6 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
         return null;
     }
 
-    [RequiresUnreferencedCode("EnumerableConverterFactory uses reflection on enumerable types at runtime.")]
     private static bool IsStackType(Type type)
     {
         for (var baseType = type; baseType is not null; baseType = baseType.BaseType)
@@ -218,5 +226,8 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
         return type.GetInterfaces().Any(static t => t.IsGenericType && (t.GetGenericTypeDefinition() == typeof(IImmutableStack<>)));
     }
 
-    private static int GetStackCount<T>(object source) => source is Stack<T> stack ? stack.Count : DefaultStackBufferSize;
+    private static partial class Helper
+    {
+        internal static int GetStackCount<T>(object source) => source is Stack<T> stack ? stack.Count : DefaultStackBufferSize;
+    }
 }

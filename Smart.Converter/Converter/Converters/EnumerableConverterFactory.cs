@@ -66,7 +66,7 @@ public sealed partial class EnumerableConverterFactory : IConverterFactory
 
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
-        return CreateConverter(sourceType, targetType, context.CreateConverter);
+        return CreateConverter(sourceType, targetType, context is ObjectConverter owner ? owner.CreateElementConverter : context.CreateConverter);
     }
 
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)

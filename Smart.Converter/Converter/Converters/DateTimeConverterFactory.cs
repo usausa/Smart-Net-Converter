@@ -42,7 +42,7 @@ public sealed class DateTimeConverterFactory : IConverterFactory
 
     private static bool TryCreateDateTimeOffset(DateTime value, out DateTimeOffset result)
     {
-        var offset = value.Kind == DateTimeKind.Utc ? TimeSpan.Zero : TimeZoneInfo.Local.GetUtcOffset(value);
+        var offset = value.Kind == DateTimeKind.Utc ? TimeSpan.Zero : LocalOffset.Get(value);
         if ((ulong)(value.Ticks - offset.Ticks) > (ulong)DateTimeMaxTicks)
         {
             result = default;
@@ -81,7 +81,7 @@ public sealed class DateTimeConverterFactory : IConverterFactory
         }
 
         var dateTime = value.DateTime;
-        return value.Offset == TimeZoneInfo.Local.GetUtcOffset(dateTime) ? DateTime.SpecifyKind(dateTime, DateTimeKind.Local) : dateTime;
+        return value.Offset == LocalOffset.Get(dateTime) ? DateTime.SpecifyKind(dateTime, DateTimeKind.Local) : dateTime;
     }
 
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)

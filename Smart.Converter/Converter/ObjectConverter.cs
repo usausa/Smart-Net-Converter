@@ -287,37 +287,77 @@ public sealed class ObjectConverter : IObjectConverter
             return null;
         }
 
-        return CreateConverter(
-            targetType.GetDefaultValue(),
-            targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType,
-            converter);
+        if (!targetType.IsValueType)
+        {
+            return CreateNullConverter(targetType, converter);
+        }
+
+        return targetType.IsNullableType()
+            ? CreateNullConverter(Nullable.GetUnderlyingType(targetType)!, converter)
+            : CreateDefaultConverter(targetType, converter);
+    }
+
+    internal Func<object?, object?>? CreateElementConverter(Type sourceType, Type targetType)
+    {
+        if (!IsDirect(sourceType, targetType))
+        {
+            return CreateConverter(sourceType, targetType);
+        }
+
+        return GetConverter(sourceType, targetType)!;
     }
 
     internal Func<object?, object?>? CreateTryConverter(Type sourceType, Type targetType)
     {
+        if (IsDirect(sourceType, targetType))
+        {
+            return GetTryConverter(sourceType, targetType)!;
+        }
+
         var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
         if (converter is null)
         {
             return null;
         }
 
-        return value => ConvertValue(value, valueType, nullValue, converter);
+        return CreateTryConverter(valueType, nullValue, converter);
     }
 
     internal Func<object?, object?>? CreateElementTryConverter(Type sourceType, Type targetType)
     {
+        if (IsDirect(sourceType, targetType))
+        {
+            var direct = GetTryConverter(sourceType, targetType);
+            return direct is null ? null : CreateDirectTryConverter(direct);
+        }
+
         var converter = ResolveTryConverter(sourceType, targetType, out var valueType, out var nullValue);
         if (converter is null)
         {
             return null;
         }
 
-        return value =>
+        if ((sourceType == typeof(string)) && valueType.IsValueType)
         {
-            var result = ConvertValue(value, valueType, nullValue, converter);
-            return result == ConvertFailure.Value ? throw new ConvertFailureException() : result;
-        };
+            return value => CheckFailure(String.IsNullOrEmpty((string?)value) ? nullValue : converter(value));
+        }
+
+        return value => CheckFailure(ConvertValue(value, valueType, nullValue, converter));
     }
+
+    private static Func<object?, object?> CreateTryConverter(Type valueType, object? nullValue, Func<object, object?> converter)
+    {
+        return value => ConvertValue(value, valueType, nullValue, converter);
+    }
+
+    private static Func<object?, object?> CreateDirectTryConverter(Func<object, object?> converter)
+    {
+        return value => CheckFailure(converter(value!));
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static object? CheckFailure(object? result) =>
+        result == ConvertFailure.Value ? throw new ConvertFailureException() : result;
 
     private Func<object, object?>? ResolveTryConverter(Type sourceType, Type targetType, out Type valueType, out object? nullValue)
     {
@@ -341,10 +381,23 @@ public sealed class ObjectConverter : IObjectConverter
     private static bool IsUnderlyingType(Type sourceType, Type targetType) =>
         targetType.IsNullableType() && (Nullable.GetUnderlyingType(targetType) == sourceType);
 
-    private static Func<object?, object?> CreateConverter(object? defaultValue, Type targetType, Func<object, object?> converter)
+    private static bool IsDirect(Type sourceType, Type targetType) =>
+        sourceType.IsValueType && !sourceType.IsNullableType() && (sourceType != targetType);
+
+    private static Func<object?, object?> CreateNullConverter(Type valueType, Func<object, object?> converter)
     {
         return value => value is null
-            ? defaultValue
+            ? null
+            : value.GetType() == valueType
+                ? value
+                : converter(value);
+    }
+
+    private static Func<object?, object?> CreateDefaultConverter(Type targetType, Func<object, object?> converter)
+    {
+        object? defaultValue = null;
+        return value => value is null
+            ? defaultValue ??= targetType.GetDefaultValue()
             : value.GetType() == targetType
                 ? value
                 : converter(value);

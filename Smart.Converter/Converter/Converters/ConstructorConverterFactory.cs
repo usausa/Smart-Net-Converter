@@ -31,7 +31,7 @@ public sealed class ConstructorConverterFactory : IConverterFactory
     {
         return targetType.IsNullableType() && (context is ObjectConverter objectConverter)
             ? CreateConverter(sourceType, targetType, objectConverter.CreateTryConverter, static _ => null)
-            : CreateConverter(sourceType, targetType, context.CreateConverter, static x => x.GetDefaultValue());
+            : CreateConverter(sourceType, targetType, context is ObjectConverter owner ? owner.CreateElementConverter : context.CreateConverter, static x => x.GetDefaultValue());
     }
 
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)

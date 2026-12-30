@@ -1,6 +1,5 @@
 namespace Smart.Converter.Converters;
 
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 public sealed class NumericParseConverterFactory : IConverterFactory
@@ -46,8 +45,6 @@ public sealed class NumericParseConverterFactory : IConverterFactory
         { typeof(float), static x => Single.TryParse((string)x, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out var result) ? result : ConvertFailure.Value }
     };
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         if ((sourceType == typeof(string)) &&
@@ -59,8 +56,6 @@ public sealed class NumericParseConverterFactory : IConverterFactory
         return null;
     }
 
-    [RequiresDynamicCode("Converter factories use MakeGenericType/MakeGenericMethod at runtime.")]
-    [RequiresUnreferencedCode("Converter factories use reflection to discover types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         if ((sourceType == typeof(string)) &&

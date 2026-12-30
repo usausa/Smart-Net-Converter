@@ -1,20 +1,20 @@
 namespace Smart.Converter.Converters;
 
 using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
+using System.Runtime.CompilerServices;
 
 using Smart.ComponentModel;
 
+[RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType/MakeGenericMethod at runtime.")]
+[RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection to discover types at runtime.")]
 public sealed class ValueHolderConverterFactory : IConverterFactory
 {
-    [RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
     public Func<object, object?>? GetConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
-        return CreateConverter(sourceType, targetType, context.CreateConverter);
+        return CreateConverter(sourceType, targetType, context is ObjectConverter owner ? owner.CreateElementConverter : context.CreateConverter);
     }
 
-    [RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
     Func<object, object?>? IConverterFactory.GetTryConverter(IObjectConverter context, Type sourceType, Type targetType)
     {
         return context is ObjectConverter objectConverter
@@ -22,23 +22,34 @@ public sealed class ValueHolderConverterFactory : IConverterFactory
             : null;
     }
 
-    [RequiresDynamicCode("ValueHolderConverterFactory uses MakeGenericType at runtime.")]
-    [RequiresUnreferencedCode("ValueHolderConverterFactory uses reflection on ValueHolder types at runtime.")]
     private static Func<object, object?>? CreateConverter(Type sourceType, Type targetType, Func<Type, Type, Func<object?, object?>?> valueConverterFactory)
     {
         var isSourceValueType = sourceType.IsValueHolderType();
         if (isSourceValueType)
         {
-            var sourceValueType = sourceType.GetValueHolderProperty()!.PropertyType;
+            var property = sourceType.GetValueHolderProperty()!;
+            var sourceValueType = property.PropertyType;
             var type = targetType.IsNullableType() ? Nullable.GetUnderlyingType(targetType)! : targetType;
             if (sourceValueType == type)
             {
+                if (!RuntimeFeature.IsDynamicCodeSupported)
+                {
+                    var getter = MethodInvoker.Create(property.GetMethod!);
+                    return getter.Invoke;
+                }
+
                 return ((IConverter)Activator.CreateInstance(typeof(ValueHolderConverter<>).MakeGenericType(sourceValueType))!).Convert;
             }
 
             var converter = valueConverterFactory(sourceValueType, targetType);
             if (converter != null)
             {
+                if (!RuntimeFeature.IsDynamicCodeSupported)
+                {
+                    var getter = MethodInvoker.Create(property.GetMethod!);
+                    return source => converter(getter.Invoke(source));
+                }
+
                 return ((IConverter)Activator.CreateInstance(typeof(ValueHolderWithConvertConverter<>).MakeGenericType(sourceValueType), converter)!).Convert;
             }
         }
